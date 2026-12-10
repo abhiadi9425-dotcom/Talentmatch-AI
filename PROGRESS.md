@@ -38,6 +38,8 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - Added [GitHub Actions CI](.github/workflows/ci.yml) with separate Ubuntu jobs for the backend tests, frontend build, and Playwright OCR tests. The workflow is configured for pushes, pull requests, and manual dispatch. It uses Python 3.14, Node.js 26, and checkout and setup actions pinned to release commits.
 - Validated the workflow locally with actionlint. All 13 backend tests passed in a fresh Python environment, the frontend built after a clean `npm ci`, and all three Playwright OCR tests passed. The GitHub-hosted Ubuntu jobs have yet to run.
 - Prepared the first CI-ready local commit. Reran actionlint, all 13 backend tests, the frontend build, and all three Playwright OCR tests. Reviewed the commit paths for secrets and generated files. The local database, model weights, dependency directories, build output, and browser test artifacts are ignored. A read-only query confirmed GitHub `main` still pointed to the original checkout commit, `5e36c8d`, during preparation.
+- GitHub rejected the first approved push of `ffdf82c` with HTTP 403 because the cached account lacked write access. The remote remained at `5e36c8d` until the owner authorized the correct account.
+- After the owner signed in as `abhiadi9425-dotcom`, pushed only the approved commit `ffdf82c` to `origin/main`. The [first GitHub-hosted CI run](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690) finished successfully on December 11, 2026 at 1:04 a.m. IST. All three jobs passed on Ubuntu: [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690/job/149449203768), [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690/job/149449204004), and [Playwright OCR tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690/job/149449203263). This results entry remains local.
 
 ## Synthetic matcher evaluation
 
@@ -96,8 +98,6 @@ set does not establish how the matcher performs on real resumes.
 
 ## Pending
 
-- Complete manual GitHub authorization if prompted, then recheck the account. The saved Git credential was valid but belonged to a different account than `abhiadi9425-dotcom`. Public remote reads succeeded. Write access has not been tested.
 - Broaden the labeled evaluation before changing the default matcher.
 - Before deployment, add login throttling and account recovery, and configure HTTPS with secure cookies.
-- Await approval to push the CI-ready commit, then verify the first GitHub-hosted CI run.
 - Expand automated coverage, security checks, and deployment documentation as the corresponding workflows are implemented.
