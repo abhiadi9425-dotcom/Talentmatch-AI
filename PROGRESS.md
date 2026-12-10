@@ -43,7 +43,8 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - GitHub rejected the first approved push of `ffdf82c` with HTTP 403 because the cached account lacked write access. The remote remained at `5e36c8d` until the owner authorized the correct account.
 - After the owner signed in as `abhiadi9425-dotcom`, pushed only the approved commit `ffdf82c` to `origin/main`. The [first GitHub-hosted CI run](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690) finished successfully on December 11, 2026 at 1:04 a.m. IST. All three jobs passed on Ubuntu: [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690/job/149449203768), [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690/job/149449204004), and [Playwright OCR tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48629491690/job/149449203263). This results entry remains local.
 - Added a PostgreSQL 18.7 service to the Backend tests CI job. The job waits for database readiness, applies and checks Alembic migrations, and supplies the database URL to the existing authentication suite so all seven tests run.
-- Validated the updated workflow with actionlint. The same migration and backend test commands passed against a fresh local PostgreSQL 18.6 database. All 20 tests ran, including all seven authentication tests, and the disposable database was removed. The hosted PostgreSQL 18.7 service has yet to run.
+- Validated the updated workflow with actionlint. The same migration and backend test commands passed against a fresh local PostgreSQL 18.6 database. All 20 tests ran, including all seven authentication tests, and the disposable database was removed.
+- The [hosted CI run for `4f9284e`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822/job/149616028987) passed the Alembic migration check and ran all 20 tests against the PostgreSQL 18.7 service, including all seven recruiter authentication tests with no skips. [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822/job/149616028622) and [Playwright OCR tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822/job/149616028180) also passed.
 
 ## Synthetic matcher evaluation
 
@@ -106,5 +107,4 @@ set does not establish how the matcher performs on real resumes.
 
 - Broaden the labeled evaluation before changing the default matcher.
 - Before deployment, configure HTTPS with secure cookies and trusted forwarding of client addresses.
-- Verify the PostgreSQL service and all seven authentication cases on the first hosted CI run after the workflow update is approved and pushed.
 - Expand automated coverage, security checks, and deployment documentation as the corresponding workflows are implemented.
