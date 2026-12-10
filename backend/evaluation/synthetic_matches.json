@@ -1,0 +1,21 @@
+[
+  {"id":"01","resume":"Implemented read and update operations as resource-oriented HTTP routes. Used FastAPI.","job":"REST APIs and FastAPI.","skills":["REST APIs","FastAPI"],"supported":["REST APIs","FastAPI"]},
+  {"id":"02","resume":"Reviewed documentation for external HTTP services and forwarded questions to their owners.","job":"REST APIs.","skills":["REST APIs"],"supported":[]},
+  {"id":"03","resume":"Built immutable images containing a service and its dependencies, then shipped those images to each environment.","job":"Containerization and Docker.","skills":["Containerization","Docker"],"supported":["Containerization"]},
+  {"id":"04","resume":"Moved a legacy application to a new virtual machine using a full system backup.","job":"Containerization.","skills":["Containerization"],"supported":[]},
+  {"id":"05","resume":"Scheduled container workloads across a fleet, scaled replica counts, and rolled out updates across the cluster.","job":"Container orchestration and Kubernetes.","skills":["Container orchestration","Kubernetes"],"supported":["Container orchestration"]},
+  {"id":"06","resume":"Coordinated shift schedules and managed a cluster of customer support teams.","job":"Container orchestration.","skills":["Container orchestration"],"supported":[]},
+  {"id":"07","resume":"Added machine-run checks to the build pipeline that fail when a release breaks earlier functionality.","job":"Automated testing and Pytest.","skills":["Automated testing","Pytest"],"supported":["Automated testing"]},
+  {"id":"08","resume":"Followed a manual checklist before every software release and filed tickets for failures.","job":"Automated testing.","skills":["Automated testing"],"supported":[]},
+  {"id":"09","resume":"Maintained branches, reconciled overlapping edits, and kept a revision history for the team’s code.","job":"Version control and Git.","skills":["Version control","Git"],"supported":["Version control"]},
+  {"id":"10","resume":"Kept monthly versions of slide decks in a shared folder.","job":"Version control.","skills":["Version control"],"supported":[]},
+  {"id":"11","resume":"No experience building RESTful endpoints. Currently learning Docker. Wrote production Python scripts.","job":"REST APIs, Docker and Python.","skills":["REST APIs","Docker","Python"],"supported":["Python"]},
+  {"id":"12","resume":"No experience with scheduling replicas or rolling out container workloads. Used PostgreSQL.","job":"Container orchestration and SQL.","skills":["Container orchestration","SQL"],"supported":[]},
+  {"id":"13","resume":"Studying how to create checks that run automatically and detect regressions.","job":"Automated testing.","skills":["Automated testing"],"supported":[]},
+  {"id":"14","resume":"Built services using Docker and Git. Wrote Pytest checks for billing logic.","job":"Containerization, version control, and automated testing.","skills":["Containerization","Version control","Automated testing"],"supported":["Containerization","Version control","Automated testing"]},
+  {"id":"15","resume":"Published HTTP endpoints for creating, retrieving, and deleting billing resources. Used PostgreSQL.","job":"REST APIs and PostgreSQL. Docker is not required.","skills":["REST APIs","PostgreSQL"],"supported":["REST APIs","PostgreSQL"]},
+  {"id":"16","resume":"Investigated failures in nightly test runs and assigned the issues to the team that maintained the test suite.","job":"Automated testing.","skills":["Automated testing"],"supported":[]},
+  {"id":"17","resume":"Implemented a React dashboard with TypeScript. Worked with a colleague who maintained the container scheduling system.","job":"React, TypeScript, and container orchestration.","skills":["React","TypeScript","Container orchestration"],"supported":["React","TypeScript"]},
+  {"id":"18","resume":"Scheduled services across worker nodes and replaced replicas gradually during releases. Implemented Python diagnostics.","job":"Container orchestration and Python.","skills":["Container orchestration","Python"],"supported":["Container orchestration","Python"]},
+  {"id":"19","resume":"Wrote code in Python and built SQL dashboards.","job":"Clear written communication and time management.","skills":[],"supported":[]}
+]

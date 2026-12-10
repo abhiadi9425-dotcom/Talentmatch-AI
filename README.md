@@ -7,7 +7,147 @@ TalentMatch AI is a full-stack, AI-powered recruitment platform designed to simp
 
 ## Project Status
 
-🚧 In Planning — Initial Development Roadmap
+Local matching preview, authenticated recruiter review, and saved-record browsing backed by PostgreSQL.
+
+## Local development
+
+The scaffold was verified with Python 3.14, Node.js 26, and npm 11.
+Run these commands from the repository root in two terminals.
+
+**Backend**
+
+```sh
+python3 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r requirements.txt
+backend/.venv/bin/python -m pip install embedded-postgres==18.6.3
+backend/.venv/bin/python database/local.py start
+export DATABASE_URL="$(backend/.venv/bin/python database/local.py url)"
+backend/.venv/bin/alembic upgrade head
+backend/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+The bundled PostgreSQL 18.6 setup was verified on Apple silicon. It stores data
+in the private, ignored `.postgres/` directory and accepts connections through a
+local Unix socket. Run `backend/.venv/bin/python database/local.py stop` to stop it
+while keeping the data. If you already run PostgreSQL, you can skip the bundled
+server commands and set `DATABASE_URL` to your development database before
+running Alembic and Uvicorn.
+
+[`GET /health`](http://127.0.0.1:8000/health) checks API liveness.
+[`GET /ready`](http://127.0.0.1:8000/ready) checks database connectivity and
+returns HTTP 503 when PostgreSQL is unavailable or unconfigured. Run
+`backend/.venv/bin/alembic current` to see the applied revision.
+
+**Recruiter account**
+
+In a terminal with `DATABASE_URL` set, provision a local account after applying
+the migrations. Choose your own password at the hidden prompt.
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m app.create_recruiter local-recruiter
+```
+
+Choose **Recruiter sign-in** in the frontend. Signed-in recruiters share access
+to the local workspace's saved records. Sessions expire after eight hours and
+**Sign out** revokes the current session. Match preview and PDF extraction are
+available before sign-in. Dashboard reads and review saves require a valid
+session. For HTTPS deployments, set `TALENTMATCH_SECURE_COOKIE=1` in the API
+environment.
+
+**Frontend**
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [the frontend](http://127.0.0.1:5173) and check for **API online**.
+Choose **Compare documents** to run the prefilled synthetic example. It yields
+75% coverage. The preview maps “RESTful endpoints” to “REST APIs,” recognizes
+Python and Postgres directly, and excludes “Still learning Docker” as experience
+evidence. Results show source passages and label matches as direct or semantic.
+Each recognized, non-excluded job skill has equal weight. A job with no such
+skills receives no score. The matcher uses a curated vocabulary and explicit
+relationships, so coverage depends on the phrases and context rules it knows.
+
+**Embedding-assisted matching**
+
+Download the pinned MiniLM model once, then select **Embedding-assisted** under
+**Matching method**. The API runs inference locally and uses the contextual
+matcher as the baseline. For supported broad skills that lack qualifying
+evidence, it adds the best eligible resume passage if the cosine similarity
+is at least 0.45. The tuned filter skips common patterns for observation,
+third-party work, and adjacent tasks such as documentation or manual testing.
+The preview shows the baseline score, the passage, its similarity, and the
+cutoff. A review saves the selected scoring version and evidence snapshot.
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m app.embedding
+PYTHONPATH=backend backend/.venv/bin/python backend/evaluation/compare_matchers.py
+PYTHONPATH=backend backend/.venv/bin/python backend/evaluation/compare_matchers.py --split tuning
+```
+
+The default evaluation uses the held-out synthetic pairs and compares the
+contextual baseline, original embedding mode, and tuned embedding mode.
+A cosine value measures text similarity. Review the source passage to judge
+whether it actually supports the skill.
+
+Run the matching regression checks from the repository root:
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m unittest discover -s backend/tests -v
+```
+
+Use **Upload a synthetic resume PDF** to extract text into the editable resume
+field. Review the extracted text before choosing **Compare documents**.
+The API accepts text-based, scanned, and mixed PDFs up to 5 MiB, 10 pages, and
+20,000 extracted characters. Pages with usable text use direct extraction.
+For image-only pages, PDFium renders the page and RapidOCR recognizes the
+text locally. The preview reports how many pages OCR read and flags pages
+where it could not read resume text. Try a clearer scan or paste the text
+if the output is incomplete. Password-protected PDFs must be unlocked first.
+PDF extraction and match previews run without writing to PostgreSQL.
+
+**OCR browser tests**
+
+After setting up the backend virtual environment and running `npm ci`, run
+these commands from `frontend`. The first installs the headless browser into
+the frontend's local dependencies. Playwright starts Vite on port 5180 and
+FastAPI on port 8010, using generated synthetic PDFs and no database connection.
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium --only-shell
+PLAYWRIGHT_BROWSERS_PATH=0 npm run test:e2e
+```
+
+[GitHub Actions CI](.github/workflows/ci.yml) defines separate backend test,
+frontend build, and Playwright OCR checks on Ubuntu. It runs on pushes and
+pull requests and supports manual runs once the workflow is on GitHub. The
+browser job installs the headless browser and its Linux system dependencies.
+
+After signing in, use **Choose saved candidate** or **Choose saved job** in
+**Match preview** to reuse either record. The picker searches saved names and
+titles. A saved job supplies its stored description. Provide the resume for
+each review, even when reusing the candidate.
+
+Compare the documents, fill in the name or title for any new records, add an
+optional note, and confirm the evidence in **Recruiter review**. Select **Save
+reviewed match**. The API verifies the preview and links the review to the
+selected records, creating only the records you entered as new. A fresh review
+of the same pair adds a separate score and explanation to the pair's history.
+Raw files and full resume text have no dedicated storage. Use synthetic data
+throughout local development.
+
+Open **Recruiter dashboard** to browse saved **Candidates**, **Jobs**, and
+**Reviewed matches**. From a candidate or job, choose **View related reviews**
+to filter the matches. Choose **View review** to see the saved review note,
+score, source evidence, and scoring version. The dashboard is read-only and
+shows the explanation saved at review time.
+
+The backend serves [its health response](http://127.0.0.1:8000/health)
+and [interactive API docs](http://127.0.0.1:8000/docs).
+Run `npm run build` from `frontend` to produce the static frontend bundle.
 
 ## Project Objective
 
@@ -50,7 +190,7 @@ The objective of TalentMatch AI is to develop an intelligent recruitment system 
 - Sentence Transformers
 - Scikit-learn
 - Cosine Similarity
-- PyMuPDF
+- pypdf
 
 ### Database
 - PostgreSQL
@@ -98,14 +238,17 @@ talentmatch-ai/
 ## Development Roadmap
 
 - [ ] Project architecture and requirements
-- [ ] Frontend and backend initialization
-- [ ] Database schema design
-- [ ] Resume parsing module
-- [ ] NLP-based skill extraction
-- [ ] Semantic matching algorithm
+- [x] Frontend and backend initialization
+- [x] Initial database schema and migrations
+- [x] PDF resume upload and text extraction
+- [x] Local OCR for image-only PDF pages
+- [x] Contextual skill extraction
+- [x] Explainable semantic matching baseline
+- [x] Recruiter review and storage of reviewed matches
+- [x] Compare embedding-assisted matching against the contextual baseline on synthetic data
 - [ ] REST API development
-- [ ] Authentication system
-- [ ] Recruiter dashboard
+- [x] Local recruiter sign-in and protected dashboard and review routes
+- [x] Recruiter dashboard for saved candidates, jobs, and reviews
 - [ ] Application tracking module
 - [ ] Testing and optimization
 - [ ] Cloud deployment
