@@ -1,6 +1,13 @@
-from hashlib import scrypt
+from hashlib import scrypt, sha256
 from hmac import compare_digest
 from secrets import token_bytes
+
+MIN_PASSWORD_LENGTH = 12
+MAX_PASSWORD_LENGTH = 128
+
+
+def token_digest(token: str) -> str:
+    return sha256(token.encode()).hexdigest()
 
 
 def _derive(password: str, salt: bytes) -> bytes:

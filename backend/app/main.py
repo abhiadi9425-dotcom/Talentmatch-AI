@@ -55,6 +55,8 @@ async def prevent_private_response_caching(request: Request, call_next):
 async def redact_invalid_credentials(request: Request, error: RequestValidationError):
     if request.url.path == "/api/auth/sign-in":
         return JSONResponse({"detail": "Invalid username or password format."}, status_code=422)
+    if request.url.path == "/api/auth/reset-password":
+        return JSONResponse({"detail": "Enter a valid reset code and a password between 12 and 128 characters."}, status_code=422)
     return await request_validation_exception_handler(request, error)
 
 

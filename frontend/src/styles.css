@@ -136,6 +136,10 @@ h1 {
   max-width: 42rem;
 }
 
+.sign-in .dashboard-controls {
+  margin-top: 1rem;
+}
+
 .dashboard-controls button {
   margin: 0;
 }

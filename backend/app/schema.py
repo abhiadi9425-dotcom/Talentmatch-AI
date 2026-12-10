@@ -21,6 +21,24 @@ recruiter_sessions = sa.Table(
     sa.Index("ix_recruiter_sessions_expires_at", "expires_at"),
 )
 
+auth_attempt_limits = sa.Table(
+    "auth_attempt_limits",
+    metadata,
+    sa.Column("bucket", sa.String(64), primary_key=True),
+    sa.Column("attempts", sa.Integer, nullable=False),
+    sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Index("ix_auth_attempt_limits_expires_at", "expires_at"),
+)
+
+recruiter_password_resets = sa.Table(
+    "recruiter_password_resets",
+    metadata,
+    sa.Column("recruiter_id", sa.ForeignKey("recruiters.id", ondelete="CASCADE"), primary_key=True),
+    sa.Column("token_hash", sa.String(64), nullable=False),
+    sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+    sa.UniqueConstraint("token_hash", name="uq_recruiter_password_resets_token_hash"),
+)
+
 candidates = sa.Table(
     "candidates",
     metadata,

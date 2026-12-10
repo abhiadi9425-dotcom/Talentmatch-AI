@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.auth import Username
 from app.db import create_database_engine
-from app.passwords import hash_password
+from app.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password
 from app.schema import recruiters
 
 
@@ -25,7 +25,7 @@ def main() -> None:
     if not sys.stdin.isatty():
         parser.error("Run this command from an interactive terminal.")
     password = getpass("Recruiter password (12–128 characters): ")
-    if not 12 <= len(password) <= 128:
+    if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
         parser.error("Use a password between 12 and 128 characters.")
     if password != getpass("Confirm password: "):
         parser.error("The passwords did not match.")

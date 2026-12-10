@@ -54,6 +54,37 @@ available before sign-in. Dashboard reads and review saves require a valid
 session. For HTTPS deployments, set `TALENTMATCH_SECURE_COOKIE=1` in the API
 environment.
 
+**Password recovery**
+
+Sign-in allows five attempts per username in 15 minutes and 30 attempts per
+client address in five minutes. A successful sign-in clears the username
+limit. Password reset has a separate limit of 10 attempts per address in
+five minutes.
+
+After verifying the recruiter's identity, a trusted operator can issue a
+single-use reset code from a private terminal with `DATABASE_URL` set.
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m app.issue_recruiter_reset local-recruiter
+```
+
+Share the code privately with the recruiter. In **Recruiter sign-in**, they
+choose **Forgot password?** and enter the code and a new password. The
+code expires after 15 minutes, and issuing a replacement invalidates the
+older code. A successful reset revokes the recruiter's existing sessions
+and clears their username limit. The recruiter then signs in with the new
+password. This workflow uses local operator verification and has no email
+delivery.
+
+To run the PostgreSQL auth tests locally, use a development database account
+with permission to create a schema. The tests create and remove their own
+schema and use synthetic accounts.
+
+```sh
+export TALENTMATCH_AUTH_TEST_DATABASE_URL="$(backend/.venv/bin/python database/local.py url)"
+PYTHONPATH=backend backend/.venv/bin/python -m unittest discover -s backend/tests -p test_recruiter_recovery.py -v
+```
+
 **Frontend**
 
 ```sh
@@ -248,6 +279,7 @@ talentmatch-ai/
 - [x] Compare embedding-assisted matching against the contextual baseline on synthetic data
 - [ ] REST API development
 - [x] Local recruiter sign-in and protected dashboard and review routes
+- [x] Login throttling and operator-issued password recovery
 - [x] Recruiter dashboard for saved candidates, jobs, and reviews
 - [ ] Application tracking module
 - [ ] Testing and optimization

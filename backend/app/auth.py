@@ -1,6 +1,6 @@
 import os
+import re
 from datetime import datetime, timedelta, timezone
-from hashlib import sha256
 from secrets import token_urlsafe
 from typing import Annotated
 
@@ -10,7 +10,9 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.passwords import verify_password
+from app.auth_limits import clear_login_attempts, reserve_login_attempt, reserve_reset_attempt
+from app.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, token_digest, verify_password
+from app.recruiter_recovery import reset_password
 from app.schema import recruiter_sessions, recruiters
 
 router = APIRouter(prefix="/api/auth", tags=["Recruiter authentication"])
@@ -22,7 +24,12 @@ Username = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True
 
 class Credentials(BaseModel):
     username: Username
-    password: SecretStr = Field(min_length=1, max_length=128)
+    password: SecretStr = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
+
+
+class PasswordReset(BaseModel):
+    code: SecretStr = Field(min_length=43, max_length=43)
+    new_password: SecretStr = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
 
 
 class Recruiter(BaseModel):
@@ -44,8 +51,23 @@ def _engine(request: Request) -> Engine:
     return engine
 
 
-def _token_hash(token: str) -> str:
-    return sha256(token.encode()).hexdigest()
+def _client_address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _reject_if_throttled(retry_after: int) -> None:
+    if retry_after:
+        raise HTTPException(
+            status_code=429, detail="Too many attempts. Wait before trying again.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+def _clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(
+        SESSION_COOKIE, httponly=True, samesite="strict", path="/api",
+        secure=os.getenv("TALENTMATCH_SECURE_COOKIE") == "1",
+    )
 
 
 def require_recruiter(request: Request) -> Recruiter:
@@ -58,7 +80,7 @@ def require_recruiter(request: Request) -> Recruiter:
                 select(recruiters.c.id, recruiters.c.username, recruiter_sessions.c.expires_at)
                 .join(recruiter_sessions)
                 .where(
-                    recruiter_sessions.c.token_hash == _token_hash(token),
+                    recruiter_sessions.c.token_hash == token_digest(token),
                     recruiter_sessions.c.expires_at > datetime.now(timezone.utc),
                 )
             ).mappings().one_or_none()
@@ -76,6 +98,7 @@ SignedInRecruiter = Annotated[Recruiter, Depends(require_recruiter)]
 def sign_in(credentials: Credentials, request: Request, response: Response) -> Recruiter:
     engine = _engine(request)
     try:
+        _reject_if_throttled(reserve_login_attempt(engine, _client_address(request), credentials.username))
         with engine.connect() as connection:
             row = connection.execute(
                 select(recruiters).where(recruiters.c.username == credentials.username)
@@ -87,13 +110,24 @@ def sign_in(credentials: Credentials, request: Request, response: Response) -> R
         now = datetime.now(timezone.utc)
         expires_at = now + timedelta(seconds=SESSION_SECONDS)
         with engine.begin() as connection:
-            connection.execute(delete(recruiter_sessions).where(recruiter_sessions.c.expires_at <= now))
+            current_hash = connection.scalar(
+                select(recruiters.c.password_hash).where(recruiters.c.id == row["id"]).with_for_update()
+            )
+            if current_hash != row["password_hash"]:
+                raise HTTPException(status_code=401, detail="Invalid username or password.")
+            connection.execute(delete(recruiter_sessions).where(
+                recruiter_sessions.c.recruiter_id == row["id"], recruiter_sessions.c.expires_at <= now,
+            ))
             if previous:
-                connection.execute(delete(recruiter_sessions).where(recruiter_sessions.c.token_hash == _token_hash(previous)))
+                connection.execute(delete(recruiter_sessions).where(
+                    recruiter_sessions.c.token_hash == token_digest(previous),
+                    recruiter_sessions.c.recruiter_id == row["id"],
+                ))
             connection.execute(insert(recruiter_sessions).values(
-                token_hash=_token_hash(token), recruiter_id=row["id"],
+                token_hash=token_digest(token), recruiter_id=row["id"],
                 expires_at=expires_at,
             ))
+            clear_login_attempts(connection, row["username"])
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Recruiter sign-in is unavailable.") from None
     response.set_cookie(
@@ -108,16 +142,26 @@ def session(recruiter: SignedInRecruiter) -> Recruiter:
     return recruiter
 
 
+@router.post("/reset-password", status_code=204, dependencies=[Depends(require_write_header)])
+def recover_password(reset: PasswordReset, request: Request, response: Response) -> None:
+    engine = _engine(request)
+    try:
+        _reject_if_throttled(reserve_reset_attempt(engine, _client_address(request)))
+        code = reset.code.get_secret_value()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", code) or not reset_password(engine, code, reset.new_password.get_secret_value()):
+            raise HTTPException(status_code=400, detail="This reset code is invalid or expired.")
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Password reset is unavailable. Try again.") from None
+    _clear_session_cookie(response)
+
+
 @router.post("/sign-out", status_code=204, dependencies=[Depends(require_write_header)])
 def sign_out(request: Request, response: Response) -> None:
     token = request.cookies.get(SESSION_COOKIE)
     if token:
         try:
             with _engine(request).begin() as connection:
-                connection.execute(delete(recruiter_sessions).where(recruiter_sessions.c.token_hash == _token_hash(token)))
+                connection.execute(delete(recruiter_sessions).where(recruiter_sessions.c.token_hash == token_digest(token)))
         except SQLAlchemyError:
             raise HTTPException(status_code=503, detail="Could not sign out. Try again.") from None
-    response.delete_cookie(
-        SESSION_COOKIE, httponly=True, samesite="strict", path="/api",
-        secure=os.getenv("TALENTMATCH_SECURE_COOKIE") == "1",
-    )
+    _clear_session_cookie(response)
