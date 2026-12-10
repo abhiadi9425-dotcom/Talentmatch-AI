@@ -76,7 +76,8 @@ and clears their username limit. The recruiter then signs in with the new
 password. This workflow uses local operator verification and has no email
 delivery.
 
-To run the PostgreSQL auth tests locally, use a development database account
+The backend CI job runs all seven PostgreSQL authentication tests. To run
+them locally, use a development database account
 with permission to create a schema. The tests create and remove their own
 schema and use synthetic accounts.
 
