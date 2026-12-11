@@ -153,10 +153,28 @@ PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium --only-shell
 PLAYWRIGHT_BROWSERS_PATH=0 npm run test:e2e
 ```
 
+**Application tracking tests**
+
+Start the local PostgreSQL server and install Chromium as above. Run these
+commands from the repository root to include the application API tests and
+the PostgreSQL-backed Playwright case in their respective suites:
+
+```sh
+export TALENTMATCH_AUTH_TEST_DATABASE_URL="$(backend/.venv/bin/python database/local.py url)"
+PYTHONPATH=backend backend/.venv/bin/python -m unittest discover -s backend/tests -v
+PYTHONPATH=backend PLAYWRIGHT_BROWSERS_PATH=0 backend/.venv/bin/python backend/tests/run_application_browser_tests.py
+```
+
+The database account needs permission to create schemas. The suites use
+disposable schemas and a synthetic recruiter. The API tests check concurrent
+duplicate starts and conflicting updates. Playwright checks stage changes,
+history, filtering, and reuse of the same application through the dashboard.
+
 [GitHub Actions CI](.github/workflows/ci.yml) defines separate backend test,
-frontend build, and Playwright OCR checks on Ubuntu. It runs on pushes and
-pull requests and supports manual runs once the workflow is on GitHub. The
-browser job installs the headless browser and its Linux system dependencies.
+frontend build, and Playwright OCR and application checks on Ubuntu. The
+backend and browser jobs each use a PostgreSQL service. The browser job also
+installs Chromium and its Linux system dependencies. CI runs on pushes,
+pull requests, and manual dispatch.
 
 After signing in, use **Choose saved candidate** or **Choose saved job** in
 **Match preview** to reuse either record. The picker searches saved names and

@@ -1,0 +1,86 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test } from '@playwright/test'
+
+const username = process.env.TALENTMATCH_BROWSER_TEST_USERNAME
+const password = process.env.TALENTMATCH_BROWSER_TEST_PASSWORD
+const headers = { 'X-TalentMatch-Request': '1' }
+const documents = {
+  resume_text: 'Built Python and FastAPI services backed by PostgreSQL.',
+  job_description: 'Seeking experience with Python, FastAPI and PostgreSQL.',
+}
+
+async function saveReview(request, selection, reviewNote) {
+  const preview = await request.post('/api/matches/preview', { data: documents })
+  expect(preview.status()).toBe(200)
+  const review = await request.post('/api/reviews', {
+    headers,
+    data: {
+      ...documents,
+      ...selection,
+      review_id: randomUUID(),
+      review_note: reviewNote,
+      confirmed: true,
+      preview: await preview.json(),
+    },
+  })
+  expect(review.status()).toBe(200)
+  return review.json()
+}
+
+test('tracks a candidate through hiring stages and reuses the application from a second review', async ({ page }) => {
+  const signIn = await page.request.post('/api/auth/sign-in', {
+    headers,
+    data: { username, password },
+  })
+  expect(signIn.status()).toBe(200)
+
+  const candidateName = 'Synthetic Application Candidate'
+  const first = await saveReview(page.request, {
+    candidate_name: candidateName,
+    job_title: 'Synthetic API Engineer',
+  }, 'Initial synthetic review')
+  const records = page.getByRole('listitem').filter({
+    has: page.getByRole('heading', { name: new RegExp(candidateName) }),
+  })
+  const history = page.locator('.application-history li')
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Recruiter dashboard' }).click()
+  await records.getByRole('button', { name: 'View review' }).click()
+  await records.getByRole('button', { name: 'Track application' }).click()
+  await expect(page.getByText('Current stage Applied')).toBeVisible()
+
+  for (const stage of ['Screening', 'Interview']) {
+    await page.getByRole('combobox', { name: 'Hiring stage', exact: true }).selectOption({ label: stage })
+    await page.getByRole('button', { name: 'Save stage' }).click()
+    await expect(page.getByText(`Current stage ${stage}`)).toBeVisible()
+  }
+  await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
+  await expect(history.filter({ hasText: username })).toHaveCount(3)
+  await expect(history.locator('time[datetime]')).toHaveCount(3)
+
+  const latest = await saveReview(page.request, {
+    candidate_id: first.candidate_id,
+    job_id: first.job_id,
+  }, 'Second synthetic review for the same pair')
+  expect(latest.review_id).not.toBe(first.review_id)
+
+  await page.getByRole('button', { name: 'Reviewed matches' }).click()
+  await expect(records).toHaveCount(2)
+  // Reviews are newest first. Check the note before tracking from the second review.
+  const newestReview = records.first()
+  await newestReview.getByRole('button', { name: 'View review' }).click()
+  await expect(newestReview.getByText(latest.review_note)).toBeVisible()
+  await newestReview.getByRole('button', { name: 'Track application' }).click()
+  await expect(page.getByText('Current stage Interview')).toBeVisible()
+  await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
+
+  await page.getByRole('button', { name: 'Back to applications' }).click()
+  await expect(records).toHaveCount(1)
+  const filter = page.getByRole('combobox', { name: 'Filter by hiring stage' })
+  await filter.selectOption({ label: 'Applied' })
+  await expect(page.getByText('No saved applications found.')).toBeVisible()
+  await filter.selectOption({ label: 'Interview' })
+  await records.getByRole('button', { name: 'View application' }).click()
+  await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
+})

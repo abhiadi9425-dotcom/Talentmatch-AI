@@ -4,24 +4,24 @@ import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from secrets import token_hex, token_urlsafe
+from secrets import token_urlsafe
 from threading import Event
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, delete, insert, select, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.schema import CreateSchema, DropSchema
+from sqlalchemy import delete, insert, select, text
 
 from app.auth import SESSION_COOKIE, verify_password
 from app.auth_limits import LOGIN_ACCOUNT_LIMIT, LOGIN_ADDRESS_LIMIT, RESET_ADDRESS_LIMIT
 from app.main import app
 from app.passwords import hash_password, token_digest
 from app.recruiter_recovery import issue_reset_code
-from app.schema import auth_attempt_limits, metadata, recruiter_password_resets, recruiter_sessions, recruiters
+from app.schema import auth_attempt_limits, recruiter_password_resets, recruiter_sessions, recruiters
 
-TEST_DATABASE_URL = os.getenv("TALENTMATCH_AUTH_TEST_DATABASE_URL")
+from postgres_test_support import DATABASE_ENV, isolated_database
+
+TEST_DATABASE_URL = os.getenv(DATABASE_ENV)
 HEADERS = {"X-TalentMatch-Request": "1"}
 
 
@@ -29,25 +29,7 @@ HEADERS = {"X-TalentMatch-Request": "1"}
 class RecruiterRecoveryTests(TestCase):
     @classmethod
     def setUpClass(cls):
-        url = make_url(TEST_DATABASE_URL).set(drivername="postgresql+psycopg")
-        admin = create_engine(url)
-        cls.addClassCleanup(admin.dispose)
-        schema = f"talentmatch_auth_test_{token_hex(8)}"
-        with admin.begin() as connection:
-            connection.execute(CreateSchema(schema))
-
-        def drop_schema():
-            with admin.begin() as connection:
-                connection.execute(DropSchema(schema, cascade=True))
-
-        cls.addClassCleanup(drop_schema)
-        cls.url = url.update_query_dict({"options": f"-c search_path={schema}"})
-        cls.engine = create_engine(cls.url)
-        cls.addClassCleanup(cls.engine.dispose)
-        with cls.engine.connect() as connection:
-            if connection.scalar(text("SELECT current_schema()")) != schema:
-                raise RuntimeError("The authentication tests require an isolated schema.")
-        metadata.create_all(cls.engine)
+        cls.url, cls.engine = cls.enterClassContext(isolated_database(TEST_DATABASE_URL))
 
     def setUp(self):
         self.username = "synthetic-recruiter"
