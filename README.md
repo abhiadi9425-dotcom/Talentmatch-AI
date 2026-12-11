@@ -7,7 +7,9 @@ TalentMatch AI is a full-stack, AI-powered recruitment platform designed to simp
 
 ## Project Status
 
-Local matching preview, authenticated recruiter review, and saved-record browsing backed by PostgreSQL.
+**[Live demo on Render](https://talentmatch-ai-0uxu.onrender.com/)**
+
+The hosted demo supports contextual matching, text-based PDFs, recruiter review, and application tracking backed by Neon PostgreSQL. Render Free can take about a minute to wake after inactivity. Scanned-PDF OCR and embedding-assisted matching are available in local development.
 
 ## Local development
 
@@ -223,7 +225,7 @@ The objective of TalentMatch AI is to develop an intelligent recruitment system 
 
 - [Current architecture](docs/ARCHITECTURE.md) covers components, request flows, data consistency, and deployment boundaries.
 - [MVP requirements and acceptance criteria](docs/MVP.md) define the supported recruiter workflows and how to verify them.
-- [Cloud deployment](docs/DEPLOYMENT.md) covers the single-VM HTTPS setup and the local rehearsal.
+- [Cloud deployment](docs/DEPLOYMENT.md) covers the Render Free demo with Neon and the alternative single-VM setup.
 
 ## Development Roadmap
 
@@ -242,7 +244,7 @@ The objective of TalentMatch AI is to develop an intelligent recruitment system 
 - [x] Recruiter dashboard for saved candidates, jobs, and reviews
 - [x] Application tracking and hiring stage history
 - [x] Local MVP testing and matcher evaluation
-- [ ] Cloud deployment
+- [x] Cloud deployment
 
 ## Future Enhancements
 

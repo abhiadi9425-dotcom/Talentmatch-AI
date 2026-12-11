@@ -4,6 +4,8 @@
 
 The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project workspace for Codex and VS Code. The frontend, API, and PostgreSQL development database run locally with the commands in [README.md](README.md). Recruiters sign in to reuse records, save reviews, and track hiring stages. The synthetic preview offers contextual and embedding-assisted matching.
 
+Cloud deployment is complete for the [public Render Free demo](https://talentmatch-ai-0uxu.onrender.com/), backed by Neon Free PostgreSQL. The homepage, health and readiness endpoints, and the synthetic recruiter workflow passed hosted verification. The free deployment uses contextual matching and selectable-text PDFs.
+
 ## Completed
 
 - Verified that local `main` tracks `origin/main` on the [TalentMatch AI GitHub repository](https://github.com/abhiadi9425-dotcom/Talentmatch-AI). A read-only remote query confirmed both pointed to `5e36c8d` at setup verification.
@@ -83,6 +85,10 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - Selected Oracle Cloud Always Free and Duck DNS for the ₹0 rollout. The proposed deployment is a single Always Free Ampere A1 VM in the tenancy home region, with local PostgreSQL, Caddy, and a free Duck DNS hostname. Account verification and confirmation of free shape capacity are pending. Stop if the console requires a paid upgrade or a billable resource.
 
 - Switched the hosted demo plan to card-free Render and Neon. On macOS, the full API peaked at about 844 MiB after OCR and 892 MiB after loading MiniLM as well. Reduced raster experiments still exceeded Render Free's 512 MB limit under repeated requests. Prepared a low-memory profile that retains contextual matching and selectable-text PDFs and disables OCR and embeddings for the hosted demo. A local smoke check of static assets, API routing, protected access, and the PDF fallback peaked at 168 MiB. Hosted deployment requires account sign-in, an approved source revision on GitHub, and verification on Render.
+- Pushed the approved card-free deployment revision `8ed2d18` to `origin/main`. All three [GitHub Actions checks](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48806612080) passed. The Neon Free project exists in Singapore. The Neon CLI is authenticated. Render still did not list the Talentmatch-AI repository when checked. The public deployment is still unverified.
+- Linked the checkout to the production branch of Neon project `icy-brook-27055707` in `org-sweet-cake-87024384`. Installed the Neon and Neon Postgres skills for Codex in this checkout and configured the project-scoped Neon MCP server with OAuth. Verified both skills are current and checked that the local link and env files are Git-ignored and owner-readable only. The local resolver could not resolve either PostgreSQL endpoint. Database connectivity, MCP OAuth sign-in, and Render rollout remain unverified.
+- Deployed approved commit `8ed2d18` on Render Free in Singapore with the existing Neon Free PostgreSQL database. Verified the [public TalentMatch AI homepage](https://talentmatch-ai-0uxu.onrender.com/), [API liveness](https://talentmatch-ai-0uxu.onrender.com/health), and [database readiness](https://talentmatch-ai-0uxu.onrender.com/ready) over HTTPS with HTTP 200 on December 11, 2026. Recruiter workflows were not exercised on the hosted instance during this check.
+- Verified the recruiter workflow end to end through the [public Render deployment](https://talentmatch-ai-0uxu.onrender.com/) with synthetic inputs and a temporary recruiter in Neon. Confirmed secure sign-in, a 75% contextual match, saving and reopening the original score explanation, and moving the application from Applied to Screening to Interview. Reopening preserved the recruiter attribution, note, and stage history. Combined name and stage filtering worked, and access returned HTTP 401 after sign-out. Removed the synthetic recruiter, candidate, job, review, and application after verification. Used the pooled PostgreSQL endpoint over certificate-validated TLS for test setup and cleanup.
 
 ## Synthetic matcher evaluation
 
@@ -157,5 +163,4 @@ The tuned embedding matcher recovered four more supported skills than contextual
 ## Pending
 
 - Investigate attribution and adjacent-work errors on a separate development set before reconsidering the default matcher.
-- Provision the cloud VM, hostname, and PostgreSQL instance. Verify the systemd services, public certificate issuance, private backend access, and hosted MVP acceptance.
 - Expand automated coverage, security checks, and deployment documentation as the corresponding workflows are implemented.
