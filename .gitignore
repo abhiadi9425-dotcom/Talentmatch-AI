@@ -11,3 +11,4 @@ node_modules/
 /frontend/playwright-report/
 /.postgres/
 /.models/
+.neon
