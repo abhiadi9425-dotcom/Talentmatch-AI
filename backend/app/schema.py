@@ -75,3 +75,28 @@ matches = sa.Table(
     sa.Index("ix_matches_candidate_job", "candidate_id", "job_id"),
     sa.Index("ix_matches_job_id", "job_id"),
 )
+
+ALLOWED_STAGES = "'applied', 'screening', 'interview', 'offer', 'hired', 'rejected'"
+
+applications = sa.Table(
+    "applications", metadata,
+    sa.Column("id", sa.BigInteger, sa.Identity(), primary_key=True),
+    sa.Column("candidate_id", sa.ForeignKey("candidates.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("job_id", sa.ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("stage", sa.String(16), nullable=False, server_default="applied"),
+    sa.Column("revision", sa.Integer, nullable=False, server_default="1"),
+    sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+    sa.UniqueConstraint("candidate_id", "job_id", name="uq_applications_candidate_job"),
+    sa.CheckConstraint(f"stage IN ({ALLOWED_STAGES})", name="ck_applications_stage"),
+    sa.Index("ix_applications_job_id", "job_id"),
+)
+
+application_history = sa.Table(
+    "application_history", metadata,
+    sa.Column("application_id", sa.ForeignKey("applications.id", ondelete="CASCADE"), primary_key=True),
+    sa.Column("revision", sa.Integer, primary_key=True),
+    sa.Column("stage", sa.String(16), nullable=False),
+    sa.Column("recruiter_id", sa.ForeignKey("recruiters.id", ondelete="SET NULL"), nullable=True),
+    sa.Column("changed_at", sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint(f"stage IN ({ALLOWED_STAGES})", name="ck_application_history_stage"),
+)

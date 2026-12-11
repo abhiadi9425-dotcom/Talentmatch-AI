@@ -2,7 +2,7 @@
 
 ## Current state
 
-The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project workspace for Codex and VS Code. The frontend, API, and PostgreSQL development database run locally with the commands in [README.md](README.md). Recruiters sign in to reuse records, save reviews, and browse results. The synthetic preview offers contextual and embedding-assisted matching.
+The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project workspace for Codex and VS Code. The frontend, API, and PostgreSQL development database run locally with the commands in [README.md](README.md). Recruiters sign in to reuse records, save reviews, and track hiring stages. The synthetic preview offers contextual and embedding-assisted matching.
 
 ## Completed
 
@@ -45,6 +45,8 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - Added a PostgreSQL 18.7 service to the Backend tests CI job. The job waits for database readiness, applies and checks Alembic migrations, and supplies the database URL to the existing authentication suite so all seven tests run.
 - Validated the updated workflow with actionlint. The same migration and backend test commands passed against a fresh local PostgreSQL 18.6 database. All 20 tests ran, including all seven authentication tests, and the disposable database was removed.
 - The [hosted CI run for `4f9284e`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822/job/149616028987) passed the Alembic migration check and ran all 20 tests against the PostgreSQL 18.7 service, including all seven recruiter authentication tests with no skips. [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822/job/149616028622) and [Playwright OCR tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48676559822/job/149616028180) also passed.
+- Added recruiter application tracking and applied migration `0006_application_tracking`. Recruiters can open an application from a saved review, move it through hiring stages, filter the Applications tab, and see who changed each stage and when.
+- Verified a synthetic Applied-to-Interview move and stage filtering in headless Chromium. PostgreSQL API checks covered authentication, duplicate starts from two reviews of the same pair, competing updates, stage history, and preservation of the original review. The migration check, all 20 backend tests, and the frontend build passed. Disposable test databases were removed.
 
 ## Synthetic matcher evaluation
 
@@ -82,6 +84,7 @@ set does not establish how the matcher performs on real resumes.
 - **CI.** The backend job uses a disposable PostgreSQL service on a runner-assigned port. Authentication tests create and remove an isolated schema for synthetic accounts. The browser job installs headless Chromium and Linux system dependencies and uses synthetic PDFs. The workflow token has read-only repository access.
 - **Reviewed match storage.** One transaction resolves saved IDs or creates the records entered as new, then saves the review. A unique review UUID and request fingerprint allow safe retries. A JSONB snapshot stores the score, counts, and source evidence with the scoring rule version, alongside the rounded searchable score. The API rejects reuse if the job description differs from the reviewed text. It stores evidence excerpts rather than complete resume documents.
 - **Recruiter dashboard.** Use bounded, deterministically ordered list queries and fetch a review's evidence only when opened. Reuse the match explanation display for the stored snapshot so the dashboard reflects what the recruiter originally reviewed.
+- **Application tracking.** Keep one application per candidate–job pair. Human-initiated updates may move to any supported stage. Save the current stage and its attributed history event in one transaction. A revision check prevents a recruiter from overwriting a newer update, and review scores stay separate from hiring status.
 - **Recruiter authentication.** Provision local accounts through an interactive CLI and store salted scrypt password hashes. Use eight-hour opaque sessions with a hashed token in PostgreSQL and an HttpOnly, SameSite=Strict cookie in the browser. Protected responses use `Cache-Control: no-store`. Mutations require a same-origin request header. Recruiters share local workspace access, and new reviews record the saving recruiter. Existing reviews remain readable after sign-in.
 - **Throttling and recovery.** Reserve attempts atomically in PostgreSQL before password verification. Return HTTP 429 with a retry interval when a budget is exhausted. A trusted operator issues a random, hashed, 15-minute code outside the web app. Consuming it changes the password, invalidates the code, and revokes sessions in one transaction. Account recovery requires manual identity verification and private code delivery.
 
@@ -100,6 +103,7 @@ set does not establish how the matcher performs on real resumes.
 - Explain the difference between authentication and authorization. Sign-in verifies a password and creates a session. FastAPI then checks that session on each protected request. A server-side session can be revoked immediately on sign-out, even if a copy of the browser cookie survives.
 - Explain how the database coordinates rate limits across workers, and why reset, code consumption, and session revocation must succeed together. A password check started before a reset must recheck the stored hash before issuing a session.
 - Explain why the candidate–job pair identifies a relationship while the review ID identifies an event. Keeping these separate allows repeated evaluations to share the same records while preserving each score and note.
+- Explain how a database uniqueness constraint prevents duplicate applications, and how a revision check plus a row lock prevents lost updates. The transaction commits the stage and its audit event together.
 - Explain how normalized sentence vectors turn a dot product into cosine similarity. Show the observed precision–recall trade-off and explain why a similar sentence can still attribute work to a colleague or describe only adjacent experience.
 - Explain why the threshold and evidence rules were chosen on development examples and measured on separate held-out examples. Report false positives and recall together so a stricter system cannot look better simply by detecting fewer skills.
 

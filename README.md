@@ -171,11 +171,18 @@ of the same pair adds a separate score and explanation to the pair's history.
 Raw files and full resume text have no dedicated storage. Use synthetic data
 throughout local development.
 
-Open **Recruiter dashboard** to browse saved **Candidates**, **Jobs**, and
-**Reviewed matches**. From a candidate or job, choose **View related reviews**
+Open **Recruiter dashboard** to browse saved **Candidates**, **Jobs**,
+**Reviewed matches**, and **Applications**. From a candidate or job, choose **View related reviews**
 to filter the matches. Choose **View review** to see the saved review note,
-score, source evidence, and scoring version. The dashboard is read-only and
-shows the explanation saved at review time.
+score, source evidence, and scoring version saved at review time.
+
+From a saved review, choose **Track application** to open the hiring record
+for that candidate and job. A new application starts at **Applied**. Choose the
+appropriate stage and click **Save stage**. Recruiters can move forward or back
+among Applied, Screening, Interview, Offer, Hired, and Rejected. The
+**Applications** tab filters records by stage and shows the latest 100 stage
+events, including when each change happened and who made it. Apply the
+latest Alembic migration before opening application tracking.
 
 The backend serves [its health response](http://127.0.0.1:8000/health)
 and [interactive API docs](http://127.0.0.1:8000/docs).
@@ -282,7 +289,7 @@ talentmatch-ai/
 - [x] Local recruiter sign-in and protected dashboard and review routes
 - [x] Login throttling and operator-issued password recovery
 - [x] Recruiter dashboard for saved candidates, jobs, and reviews
-- [ ] Application tracking module
+- [x] Application tracking and hiring stage history
 - [ ] Testing and optimization
 - [ ] Cloud deployment
 

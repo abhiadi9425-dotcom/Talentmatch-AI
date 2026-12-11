@@ -181,6 +181,19 @@ h1 {
   white-space: pre-wrap;
 }
 
+.application-detail,
+.application-filter {
+  margin-top: 1rem;
+}
+
+.application-filter {
+  display: block;
+}
+
+.application-history {
+  padding-inline-start: 1.5rem;
+}
+
 .record-pickers {
   margin-bottom: 1rem;
 }
