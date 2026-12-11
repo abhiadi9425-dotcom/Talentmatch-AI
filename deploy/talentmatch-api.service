@@ -1,0 +1,17 @@
+[Unit]
+Description=TalentMatch AI API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=talentmatch
+Group=talentmatch
+WorkingDirectory=/srv/talentmatch
+EnvironmentFile=/etc/talentmatch/api.env
+ExecStart=/bin/sh /srv/talentmatch/deploy/run-api.sh
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

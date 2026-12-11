@@ -1,0 +1,23 @@
+{
+	admin off
+	skip_install_trust
+	http_port {$TALENTMATCH_HTTP_PORT:80}
+	default_bind {$TALENTMATCH_BIND:0.0.0.0}
+}
+
+https://{$TALENTMATCH_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	@api path /api /api/* /health /ready
+	handle @api {
+		reverse_proxy 127.0.0.1:{$TALENTMATCH_API_PORT:8000} {
+			# Caddy derives X-Forwarded-* from the request because no upstream proxies are trusted.
+			header_up -Forwarded
+		}
+	}
+
+	handle {
+		root * "{$TALENTMATCH_STATIC_DIR}"
+		file_server
+	}
+}

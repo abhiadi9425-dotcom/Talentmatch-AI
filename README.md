@@ -223,6 +223,7 @@ The objective of TalentMatch AI is to develop an intelligent recruitment system 
 
 - [Current architecture](docs/ARCHITECTURE.md) covers components, request flows, data consistency, and deployment boundaries.
 - [MVP requirements and acceptance criteria](docs/MVP.md) define the supported recruiter workflows and how to verify them.
+- [Cloud deployment](docs/DEPLOYMENT.md) covers the single-VM HTTPS setup and the local rehearsal.
 
 ## Development Roadmap
 
