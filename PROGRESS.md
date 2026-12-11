@@ -95,6 +95,7 @@ Cloud deployment is complete for the [public Render Free demo](https://talentmat
 - Confirmed that the checkout's configured pooled PostgreSQL endpoint matches that Neon project. A connection with TLS certificate and hostname validation passed `SELECT 1` and reported Alembic revision `0007_application_stage_notes`. The [hosted Render readiness endpoint](https://talentmatch-ai-0uxu.onrender.com/ready) also returned HTTP 200 with `{"status":"ok"}`.
 
 - All three checks passed in the [hosted CI run for `5e2ebe0`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48851220939). The backend tests, frontend build, and Playwright OCR and application tests all succeeded.
+- The backend tests, frontend build, and Playwright OCR and application tests all passed in the [hosted CI run for `a0621c8`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48852009823).
 
 ## Synthetic matcher evaluation
 
