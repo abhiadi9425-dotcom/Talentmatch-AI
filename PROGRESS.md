@@ -91,6 +91,9 @@ Cloud deployment is complete for the [public Render Free demo](https://talentmat
 - Verified the recruiter workflow end to end through the [public Render deployment](https://talentmatch-ai-0uxu.onrender.com/) with synthetic inputs and a temporary recruiter in Neon. Confirmed secure sign-in, a 75% contextual match, saving and reopening the original score explanation, and moving the application from Applied to Screening to Interview. Reopening preserved the recruiter attribution, note, and stage history. Combined name and stage filtering worked, and access returned HTTP 401 after sign-out. Removed the synthetic recruiter, candidate, job, review, and application after verification. Used the pooled PostgreSQL endpoint over certificate-validated TLS for test setup and cleanup.
 - The [hosted CI run for `3c6e135`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48847583003) passed all three checks. The backend tests, frontend build, and Playwright OCR and application tests all succeeded. Verified that the [README on GitHub](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/blob/3c6e1357c8a6d1cd5d9dd399d4b05fb3dc8ab92a/README.md) contains the [live Render demo link](https://talentmatch-ai-0uxu.onrender.com/).
 
+- Verified the global Neon MCP connection in Codex on December 12, 2026. After OAuth, a read-only project lookup returned `talentmatch-ai` (`icy-brook-27055707`) in organization `org-sweet-cake-87024384`.
+- Confirmed that the checkout's configured pooled PostgreSQL endpoint matches that Neon project. A connection with TLS certificate and hostname validation passed `SELECT 1` and reported Alembic revision `0007_application_stage_notes`. The [hosted Render readiness endpoint](https://talentmatch-ai-0uxu.onrender.com/ready) also returned HTTP 200 with `{"status":"ok"}`.
+
 ## Synthetic matcher evaluation
 
 The [original fixture](backend/evaluation/synthetic_matches.json) and
