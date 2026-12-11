@@ -216,91 +216,14 @@ Run `npm run build` from `frontend` to produce the static frontend bundle.
 
 The objective of TalentMatch AI is to develop an intelligent recruitment system that helps recruiters identify relevant candidate skills, analyze resumes, compare candidate profiles with job requirements, and support informed recruitment decisions through human-reviewed recommendations.
 
-## Planned Features
+## Architecture and MVP
 
-- AI-powered resume screening
-- PDF resume parsing and text extraction
-- NLP-based skill extraction
-- Job description analysis
-- Semantic candidate-job matching
-- Cosine similarity scoring
-- Candidate search and filtering
-- Skill-gap identification
-- Recruiter dashboard
-- Application tracking system
-- User authentication and authorization
-- RESTful API integration
-- Database management
-- Explainable matching recommendations
-- Responsive user interface
-
-## Technology Stack
-
-### Frontend
-- React.js
-- JavaScript
-- HTML5
-- CSS3
-- Tailwind CSS
-
-### Backend
-- Python
-- FastAPI
-- REST APIs
-
-### Artificial Intelligence and Machine Learning
-- Natural Language Processing (NLP)
-- Sentence Transformers
-- Scikit-learn
-- Cosine Similarity
-- pypdf
-
-### Database
-- PostgreSQL
-
-### Development Tools
-- Git
-- GitHub
-- Visual Studio Code
-- Postman
-- Pytest
-
-## Proposed System Architecture
-
-Candidate Resume / Job Description
-                |
-                v
-        React.js Frontend
-                |
-                v
-         FastAPI Backend
-                |
-                v
-         NLP Matching Engine
-                |
-                v
-        PostgreSQL Database
-                |
-                v
-        Recruitment Dashboard
-
-## Proposed Project Structure
-
-talentmatch-ai/
-├── frontend/
-├── backend/
-├── ai_engine/
-├── database/
-├── tests/
-├── docs/
-├── requirements.txt
-├── .gitignore
-├── LICENSE
-└── README.md
+- [Current architecture](docs/ARCHITECTURE.md) covers components, request flows, data consistency, and deployment boundaries.
+- [MVP requirements and acceptance criteria](docs/MVP.md) define the supported recruiter workflows and how to verify them.
 
 ## Development Roadmap
 
-- [ ] Project architecture and requirements
+- [x] Project architecture and requirements
 - [x] Frontend and backend initialization
 - [x] Initial database schema and migrations
 - [x] PDF resume upload and text extraction
