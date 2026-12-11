@@ -198,7 +198,10 @@ From a saved review, choose **Track application** to open the hiring record
 for that candidate and job. A new application starts at **Applied**. Choose the
 appropriate stage and click **Save stage**. Recruiters can move forward or back
 among Applied, Screening, Interview, Offer, Hired, and Rejected. The
-**Applications** tab filters records by stage and shows the latest 100 stage
+**Applications** tab lets you search by part of a candidate name or job title.
+Enter a term and select **Search applications**, then choose a hiring stage
+to narrow the same results. Submit an empty search to clear the term while
+keeping the stage filter. Open an application to see the latest 100 stage
 events, including when each change happened and who made it. Apply the
 latest Alembic migration before opening application tracking.
 

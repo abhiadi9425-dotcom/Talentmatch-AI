@@ -27,13 +27,15 @@ async function saveReview(request, selection, reviewNote) {
   return review.json()
 }
 
-test('tracks a candidate through hiring stages and reuses the application from a second review', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   const signIn = await page.request.post('/api/auth/sign-in', {
     headers,
     data: { username, password },
   })
   expect(signIn.status()).toBe(200)
+})
 
+test('tracks a candidate through hiring stages and reuses the application from a second review', async ({ page }) => {
   const candidateName = 'Synthetic Application Candidate'
   const first = await saveReview(page.request, {
     candidate_name: candidateName,
@@ -83,4 +85,62 @@ test('tracks a candidate through hiring stages and reuses the application from a
   await filter.selectOption({ label: 'Interview' })
   await records.getByRole('button', { name: 'View application' }).click()
   await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
+})
+
+
+test('searches by candidate or job and applies the stage filter to the same results', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8)
+  const candidateName = `Synthetic Rowan ${suffix}`
+  const jobTitle = `Platform Engineer ${suffix}`
+  const otherCandidate = `Synthetic Morgan ${suffix}`
+  const unrelated = { candidate_name: 'Synthetic Sam', job_title: 'Data Engineer' }
+  for (const [selection, stage] of [
+    [{ candidate_name: candidateName, job_title: jobTitle }, 'screening'],
+    [{ candidate_name: otherCandidate, job_title: jobTitle }, 'rejected'],
+    [unrelated, 'screening'],
+  ]) {
+    const review = await saveReview(page.request, selection, 'Synthetic search fixture')
+    const tracking = await page.request.post(`/api/dashboard/applications/from-review/${review.review_id}`, { headers })
+    expect(tracking.status()).toBe(200)
+    const application = await tracking.json()
+    const updated = await page.request.patch(`/api/dashboard/applications/${application.id}/stage`, {
+      headers,
+      data: { stage, expected_revision: application.revision },
+    })
+    expect(updated.status()).toBe(200)
+  }
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Recruiter dashboard' }).click()
+  await page.getByRole('button', { name: 'Applications', exact: true }).click()
+  const search = page.getByRole('searchbox', { name: 'Search by candidate name or job title' })
+  const stage = page.getByRole('combobox', { name: 'Filter by hiring stage' })
+  const results = page.locator('.saved-records h3')
+
+  await search.fill(`  ROWAN ${suffix}  `)
+  await search.press('Enter')
+  await expect(results).toHaveText([`${candidateName} · ${jobTitle}`])
+  await search.fill(jobTitle)
+  await page.getByRole('button', { name: 'Search applications' }).click()
+  await expect(results).toHaveText([`${otherCandidate} · ${jobTitle}`, `${candidateName} · ${jobTitle}`])
+
+  await stage.selectOption('screening')
+  await expect(results).toHaveText([`${candidateName} · ${jobTitle}`])
+  await stage.selectOption('interview')
+  await expect(page.getByText('No applications match your search.')).toBeVisible()
+  await stage.selectOption('screening')
+  await page.getByRole('button', { name: 'View application' }).click()
+  await expect(page.getByText('Current stage Screening')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to applications' }).click()
+  await expect(search).toHaveValue(jobTitle)
+  await expect(stage).toHaveValue('screening')
+  await expect(results).toHaveText([`${candidateName} · ${jobTitle}`])
+
+  await search.clear()
+  await search.press('Enter')
+  await expect(results).toHaveText([
+    `${unrelated.candidate_name} · ${unrelated.job_title}`,
+    `${candidateName} · ${jobTitle}`,
+  ])
+  await expect(stage).toHaveValue('screening')
 })

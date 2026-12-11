@@ -83,6 +83,26 @@ class ApplicationTrackingTests(TestCase):
         missing = self.success(self.client.get(APPLICATIONS, params={"stage": "applied"}))
         self.assertEqual(missing["items"], [])
 
+    def test_searches_candidate_or_job_with_stage_and_pagination(self):
+        review_a = self.save_review(candidate_name="Synthetic Ada_100%", job_title="Data Engineer")
+        review_b = self.save_review(candidate_name="Synthetic Grace", job_title="Ada Platform Engineer")
+        review_c = self.save_review(candidate_name="Synthetic Linus", job_title="Ada Data Analyst")
+        app_a, app_b, app_c = [self.track(review["review_id"]) for review in (review_a, review_b, review_c)]
+        for application in (app_a, app_b):
+            self.success(self.move(application["id"], "screening", 1))
+
+        def search(**params):
+            page = self.success(self.client.get(APPLICATIONS, params=params))
+            return [item["id"] for item in page["items"]], page["has_more"]
+
+        self.assertEqual(search(q="  aDA  "), ([app_c["id"], app_b["id"], app_a["id"]], False))
+        self.assertEqual(search(q="_100%"), ([app_a["id"]], False))
+        self.assertEqual(search(q="%_"), ([], False))
+        self.assertEqual(search(q="platform", stage="applied"), ([], False))
+        self.assertEqual(search(q="ada", stage="screening", limit=1), ([app_b["id"]], True))
+        self.assertEqual(search(q="ada", stage="screening", limit=1, offset=1), ([app_a["id"]], False))
+        self.assertEqual(search(q="  ", stage="applied"), ([app_c["id"]], False))
+
     def test_concurrent_tracking_from_distinct_reviews_creates_one_application(self):
         first = self.first_review()
         second = self.save_review(candidate_id=first["candidate_id"], job_id=first["job_id"])

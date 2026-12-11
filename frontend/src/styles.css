@@ -43,6 +43,7 @@ fieldset {
 textarea,
 input:not([type]),
 input[type="text"],
+input[type="search"],
 input[type="password"] {
   box-sizing: border-box;
   width: 100%;
@@ -187,7 +188,14 @@ h1 {
 }
 
 .application-filter {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.application-filter label {
+  margin: 0;
 }
 
 .application-history {

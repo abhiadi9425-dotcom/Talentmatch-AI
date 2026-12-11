@@ -53,6 +53,9 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - Added the API tests to backend discovery and PostgreSQL to the Playwright CI job. Locally, all 23 backend tests passed with no skips, including all seven recruiter authentication tests. All four Playwright tests, the frontend build, and actionlint passed.
 - The [hosted CI run for `63f74e7`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48683117681) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48683117681/job/149638856710) ran and passed all 23 tests, including the three new application tracking API tests and all seven recruiter authentication tests. The [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48683117681/job/149638856828) passed. [Playwright OCR and application tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48683117681/job/149638856332) ran and passed all four tests, including the new application tracking browser test.
 
+- Added case-insensitive candidate name and job title search to the Applications tab. PostgreSQL combines the search with the selected stage before pagination and treats wildcard characters as literal text. Search and stage remain selected when returning from application details. The change uses the existing schema.
+- Verified with synthetic PostgreSQL data and headless Chromium. All 24 backend tests, all five Playwright tests, and the frontend build passed locally. The API regression covers whitespace, literal wildcards, and filtered pagination. The browser regression covers both search fields, stage filtering, empty results, and clearing the search. Hosted verification of this milestone is pending.
+
 ## Synthetic matcher evaluation
 
 The [original fixture](backend/evaluation/synthetic_matches.json) and

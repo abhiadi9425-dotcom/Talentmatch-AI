@@ -49,17 +49,22 @@ function SavedReview({ id, onUnauthorized, showApplication }) {
   )
 }
 
-function RecordsPage({ view, offset, filter, stage, changePage, showReviews, showApplication, onUnauthorized }) {
+function RecordsPage({ view, offset, filter, stage, search, changePage, showReviews, showApplication, onUnauthorized }) {
   const params = new URLSearchParams({ limit: pageSize, offset })
   if (filter) params.set(filter.field, filter.id)
-  if (stage && view === 'applications') params.set('stage', stage)
+  if (view === 'applications') {
+    if (stage) params.set('stage', stage)
+    if (search) params.set('q', search)
+  }
   const { data, error, retry } = useSavedData(`/api/dashboard/${view}?${params}`, onUnauthorized)
   const [openReview, setOpenReview] = useState(null)
 
   if (!data) return <LoadState error={error} retry={retry} />
   return (
     <>
-      {data.items.length === 0 && <p>No saved {views[view].toLowerCase()} found.</p>}
+      {data.items.length === 0 && (
+        <p>{search ? 'No applications match your search.' : `No saved ${views[view].toLowerCase()} found.`}</p>
+      )}
       <ul className="saved-records">
         {data.items.map(item => (
           <li key={item.review_id ?? item.id} className="saved-record">
@@ -119,6 +124,7 @@ export default function RecruiterDashboard({ onUnauthorized }) {
   const [filter, setFilter] = useState(null)
   const [applicationId, setApplicationId] = useState(null)
   const [stage, setStage] = useState('')
+  const [search, setSearch] = useState('')
   const heading = useRef(null)
 
   function changeView(next, nextFilter = null) {
@@ -127,6 +133,7 @@ export default function RecruiterDashboard({ onUnauthorized }) {
     setFilter(nextFilter)
     setApplicationId(null)
     setStage('')
+    setSearch('')
     heading.current?.focus()
   }
 
@@ -150,21 +157,37 @@ export default function RecruiterDashboard({ onUnauthorized }) {
       </p>}
       {applicationId != null ? (
         <ApplicationDetails key={applicationId} id={applicationId} onUnauthorized={onUnauthorized}
-          onBack={() => changeView('applications')} />
+          onBack={() => {
+            setApplicationId(null)
+            heading.current?.focus()
+          }} />
       ) : (
         <>
-          {view === 'applications' && <label className="application-filter">
-            Filter by hiring stage{' '}
-            <select value={stage} onChange={event => {
-              setStage(event.target.value)
+          {view === 'applications' && (
+            <form className="application-filter" onSubmit={event => {
+              event.preventDefault()
+              setSearch(new FormData(event.currentTarget).get('q').trim())
               setOffset(0)
             }}>
-              <option value="">All stages</option>
-              {Object.entries(stages).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>}
-          <RecordsPage key={`${view}:${offset}:${filter?.field}:${filter?.id}:${stage}`} view={view} offset={offset}
-            filter={filter} stage={stage} changePage={setOffset} onUnauthorized={onUnauthorized}
+              <label>
+                Search by candidate name or job title
+                <input type="search" name="q" maxLength={200} defaultValue={search} />
+              </label>
+              <button type="submit">Search applications</button>
+              <label>
+                Filter by hiring stage
+                <select value={stage} onChange={event => {
+                  setStage(event.target.value)
+                  setOffset(0)
+                }}>
+                  <option value="">All stages</option>
+                  {Object.entries(stages).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            </form>
+          )}
+          <RecordsPage key={`${view}:${offset}:${filter?.field}:${filter?.id}:${stage}:${search}`} view={view} offset={offset}
+            filter={filter} stage={stage} search={search} changePage={setOffset} onUnauthorized={onUnauthorized}
             showReviews={value => changeView('reviews', value)} showApplication={showApplication} />
         </>
       )}

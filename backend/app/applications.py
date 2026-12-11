@@ -5,13 +5,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import func, insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import SignedInRecruiter, require_recruiter, require_write_header
-from app.dashboard import Offset, Page, PageSize, database, read_page
+from app.dashboard import Offset, Page, PageSize, Search, database, read_page
 from app.schema import application_history as history
 from app.schema import applications, candidates, jobs, matches, recruiters
 
@@ -84,10 +84,18 @@ def record_event(connection: Connection, row: RowMapping, recruiter_id: int) -> 
 
 
 @router.get("", response_model=Page[Application])
-def list_applications(request: Request, stage: Stage | None = None, limit: PageSize = 10, offset: Offset = 0):
+def list_applications(
+    request: Request, stage: Stage | None = None, limit: PageSize = 10, offset: Offset = 0, q: Search = "",
+):
     query = application_query()
     if stage is not None:
         query = query.where(applications.c.stage == stage)
+    term = q.strip()
+    if term:
+        query = query.where(or_(
+            candidates.c.full_name.icontains(term, autoescape=True),
+            jobs.c.title.icontains(term, autoescape=True),
+        ))
     return read_page(request, query.order_by(applications.c.id.desc()), limit, offset)
 
 
