@@ -69,6 +69,9 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - Verified local documentation links, the documented liveness and readiness behavior with the API unconfigured for PostgreSQL, and the 75% synthetic default preview. The acceptance criteria reference the existing green CI baseline. A full release acceptance run and hosted deployment remain pending.
 - The [hosted CI run for `82f819e`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993976), [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993662), and [Playwright OCR and application tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993864) all succeeded.
 
+- Reviewed the REST API against MVP-01 through MVP-06. Aligned PDF extraction with the unreadable-page rule by discarding page-number-only fallback text. Added validation for null characters in review, preview, and search text so malformed input returns HTTP 422. No migration was required. Documented the MVP API routes and moved the review retry acceptance check into automation.
+- Verified with synthetic data. All 32 backend tests, all five Playwright tests, and the frontend build passed locally. The new API checks cover public intake and liveness, readiness with and without PostgreSQL, protected reads and saves, session revocation on sign-out, concurrent review retries, record reuse, saved evidence, and invalid inputs. The embedding preview returned the contextual baseline, evidence, similarity, and cutoff using the pinned local model. The 24-pair held-out evaluation reproduced the recorded results. Hosted verification and a full release acceptance run remain pending.
+
 ## Synthetic matcher evaluation
 
 The [original fixture](backend/evaluation/synthetic_matches.json) and
@@ -94,7 +97,7 @@ set does not establish how the matcher performs on real resumes.
 
 ## Architecture and product decisions
 
-- **Stack.** React for the recruiter interface, FastAPI for the HTTP API, and PostgreSQL for persistence. The [architecture reference](docs/ARCHITECTURE.md) describes the implemented runtime and data flows. Endpoint contract review and deployment targets remain open.
+- **Stack.** React for the recruiter interface, FastAPI for the HTTP API, and PostgreSQL for persistence. The [architecture reference](docs/ARCHITECTURE.md) describes the implemented runtime and data flows. The MVP endpoint review is complete. Deployment targets remain open.
 - **Human review.** A recruiter confirms a scored preview before saving it, with an optional note. The server checks the displayed score and evidence against a fresh computation before committing. Unscored previews stay available for inspection. Use synthetic data for development and tests by default.
 - **Local development.** Run Vite on loopback port 5173 and Uvicorn on loopback port 8000. Vite forwards the relative `/health` path to FastAPI so the browser can use the frontend origin during development. The health endpoint checks API liveness. A production frontend will need a host or reverse proxy that routes the health request to the API.
 - **Database design.** A private Unix socket and ignored `.postgres/` directory keep the bundled development database local to this checkout. Alembic versions the schema independently of API startup. Each reviewed match has its own key and links to a candidate and job. The database enforces referential integrity and a normalized score between 0 and 1.

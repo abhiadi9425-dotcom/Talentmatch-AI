@@ -6,7 +6,10 @@ from pydantic import BaseModel, Field, StringConstraints
 
 MAX_DOCUMENT_CHARS = 20_000
 SCORING_VERSIONS = {"contextual": "contextual-v1", "embedding": "minilm-assisted-v2"}
-Document = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_DOCUMENT_CHARS)]
+TEXT_WITHOUT_NUL = r"^[^\x00]*$"
+Document = Annotated[str, StringConstraints(
+    strip_whitespace=True, min_length=1, max_length=MAX_DOCUMENT_CHARS, pattern=TEXT_WITHOUT_NUL,
+)]
 
 
 class EmbeddingUnavailable(RuntimeError):

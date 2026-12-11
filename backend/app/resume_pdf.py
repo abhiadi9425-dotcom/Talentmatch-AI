@@ -38,7 +38,7 @@ def extract_pdf(buffer: BytesIO) -> ExtractedResume:
         if page_count > MAX_PDF_PAGES:
             raise HTTPException(status_code=413, detail="The PDF exceeds the 10-page limit.")
 
-        pages = [page.extract_text().strip() for page in document.pages]
+        pages = [page.extract_text().replace("\x00", "").strip() for page in document.pages]
     except (PyPdfError, ValueError, TypeError, KeyError, IndexError, ZlibError, RecursionError):
         raise HTTPException(status_code=422, detail="This PDF could not be read.") from None
 
@@ -53,11 +53,13 @@ def extract_pdf(buffer: BytesIO) -> ExtractedResume:
             raise HTTPException(status_code=422, detail="A scanned PDF page could not be rendered.") from None
         except OCRUnavailable:
             raise HTTPException(status_code=503, detail="OCR is unavailable. Try again or paste the resume text.") from None
-        for index, text in recognized.items():
+        for index in scan_indexes:
+            text = recognized.get(index, "").replace("\x00", "").strip()
             if any(char.isalpha() for char in text):
                 pages[index] = text
                 ocr_page_count += 1
             else:
+                pages[index] = ""
                 unreadable_pages.append(index + 1)
 
     text = "\n\n".join(page for page in pages if page)

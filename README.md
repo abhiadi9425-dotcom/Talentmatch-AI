@@ -232,7 +232,7 @@ The objective of TalentMatch AI is to develop an intelligent recruitment system 
 - [x] Explainable semantic matching baseline
 - [x] Recruiter review and storage of reviewed matches
 - [x] Compare embedding-assisted matching against the contextual baseline on synthetic data
-- [ ] REST API development
+- [x] REST API development
 - [x] Local recruiter sign-in and protected dashboard and review routes
 - [x] Login throttling and operator-issued password recovery
 - [x] Recruiter dashboard for saved candidates, jobs, and reviews

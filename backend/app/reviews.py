@@ -10,13 +10,13 @@ from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.auth import SignedInRecruiter, require_write_header
-from app.matching import SCORING_VERSIONS, MatchInput, MatchResult, score_match
+from app.matching import SCORING_VERSIONS, TEXT_WITHOUT_NUL, MatchInput, MatchResult, score_match
 from app.schema import candidates, jobs, matches
 
 router = APIRouter(prefix="/api/reviews", tags=["Recruiter review"])
 
-Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000)]
+Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200, pattern=TEXT_WITHOUT_NUL)]
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000, pattern=TEXT_WITHOUT_NUL)]
 SavedId = Annotated[int, Field(strict=True, ge=1, le=2**63 - 1)]
 
 

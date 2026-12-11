@@ -9,6 +9,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import require_recruiter
+from app.matching import TEXT_WITHOUT_NUL
 from app.reviews import ReviewResult, find_review
 from app.schema import candidates, jobs, matches
 
@@ -19,7 +20,7 @@ router = APIRouter(
 PageSize = Annotated[int, Query(ge=1, le=50)]
 Offset = Annotated[int, Query(ge=0, le=1_000_000)]
 RecordId = Annotated[int, Query(ge=1, le=2**63 - 1)]
-Search = Annotated[str, Query(max_length=200)]
+Search = Annotated[str, Query(max_length=200, pattern=TEXT_WITHOUT_NUL)]
 
 
 class Page[Item](BaseModel):

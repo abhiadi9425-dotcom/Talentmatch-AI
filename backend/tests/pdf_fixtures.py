@@ -25,7 +25,7 @@ def scan_pdf(*pages: str) -> BytesIO:
     return output
 
 
-def add_text_page(writer: PdfWriter) -> None:
+def add_text_page(writer: PdfWriter, content: bytes = b"Native resume page - Python") -> None:
     page = writer.add_blank_page(612, 792)
     font = DictionaryObject({
         NameObject("/Type"): NameObject("/Font"),
@@ -36,7 +36,7 @@ def add_text_page(writer: PdfWriter) -> None:
         NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
     })
     stream = DecodedStreamObject()
-    stream.set_data(b"BT /F1 20 Tf 50 700 Td (Native resume page - Python) Tj ET")
+    stream.set_data(b"BT /F1 20 Tf 50 700 Td (" + content + b") Tj ET")
     page.replace_contents(stream)
 
 

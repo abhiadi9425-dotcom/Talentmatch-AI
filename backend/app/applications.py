@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import SignedInRecruiter, require_recruiter, require_write_header
 from app.dashboard import Offset, Page, PageSize, Search, database, read_page
+from app.matching import TEXT_WITHOUT_NUL
 from app.schema import application_history as history
 from app.schema import applications, candidates, jobs, matches, recruiters
 
@@ -54,7 +55,7 @@ class ApplicationDetail(Application):
 class StageChange(BaseModel):
     stage: Stage
     expected_revision: int = Field(ge=1, le=2**31 - 1)
-    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000, pattern=r"^[^\x00]*$")] | None = None
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000, pattern=TEXT_WITHOUT_NUL)] | None = None
 
 
 def application_query():

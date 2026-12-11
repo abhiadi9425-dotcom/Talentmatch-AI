@@ -29,6 +29,17 @@ flowchart LR
 2. **Review.** A signed-in recruiter confirms the evidence and chooses whether to reuse or create candidate and job records. The server validates the preview against a fresh calculation. One transaction saves the review, its recruiter attribution, and its JSONB score explanation. A review UUID and request fingerprint make retries safe. The app persists evidence excerpts with the review. Uploaded PDFs and full resume documents have no dedicated storage.
 3. **Track.** Multiple reviews can link to the same candidate and job. A unique candidate–job constraint gives that pair one tracked application. Starting tracking creates an Applied history event. A stage change checks the expected revision under a row lock and commits the new stage and its history event together. History records the stage, timestamp, recruiter and optional note. The dashboard groups current application rows by stage for the pipeline counts.
 
+## MVP API surface
+
+| Workflow | Routes and behavior |
+| --- | --- |
+| Input and matching | `POST /api/resumes/extract` accepts a raw `application/pdf` body. `POST /api/matches/preview` accepts resume text, job description, and an optional matching method. Both work signed out. Document limits return HTTP 413 for PDF size, page count, or extracted text and HTTP 422 for invalid preview inputs or unreadable PDFs. |
+| Recruiter access | `POST /api/auth/sign-in`, `GET /api/auth/session`, `POST /api/auth/sign-out`, and `POST /api/auth/reset-password` cover the browser session and recovery flows. Throttled requests return HTTP 429 with `Retry-After`. |
+| Reviews and saved records | `POST /api/reviews` saves a confirmed preview. Dashboard GET routes under `/api/dashboard` list `/candidates`, `/jobs`, and `/reviews`. `GET /api/dashboard/reviews/{review_id}` returns a saved snapshot. Changing the input while reusing a review UUID returns HTTP 409. |
+| Applications | `GET /api/dashboard/applications` supports `q`, `stage`, `limit`, and `offset`. `GET /api/dashboard/applications/stage-counts` summarizes the workspace. The same route group supports `POST /from-review/{review_id}`, `GET /{application_id}`, and `PATCH /{application_id}/stage`. A stale stage revision returns HTTP 409. |
+
+Protected dashboard and review requests without a valid session return HTTP 401. Recruiter mutations require `X-TalentMatch-Request: 1`. Read the running API's `/docs` or `/openapi.json` for request and response schemas.
+
 ## Access and deployment boundary
 
 Recruiters share access to saved records within the workspace. An operator provisions accounts and issues reset codes after verifying identity. The server uses salted scrypt password hashes and eight-hour sessions with hashed opaque tokens. The browser receives an HttpOnly, SameSite=Strict cookie. Protected writes require the app request header. PostgreSQL coordinates login throttling and revokes sessions on password reset.
