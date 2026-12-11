@@ -67,6 +67,7 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 
 - Documented the implemented architecture and finalized the single-workspace recruiter MVP in [Architecture](docs/ARCHITECTURE.md) and [MVP requirements and acceptance criteria](docs/MVP.md). The MVP defines six functional requirements with observable pass conditions, distinguishes automated checks from manual release checks, and keeps public deployment as a separate milestone. Updated the README roadmap and linked both documents.
 - Verified local documentation links, the documented liveness and readiness behavior with the API unconfigured for PostgreSQL, and the 75% synthetic default preview. The acceptance criteria reference the existing green CI baseline. A full release acceptance run and hosted deployment remain pending.
+- The [hosted CI run for `82f819e`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993976), [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993662), and [Playwright OCR and application tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993864) all succeeded.
 
 ## Synthetic matcher evaluation
 
