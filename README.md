@@ -118,10 +118,13 @@ cutoff. A review saves the selected scoring version and evidence snapshot.
 PYTHONPATH=backend backend/.venv/bin/python -m app.embedding
 PYTHONPATH=backend backend/.venv/bin/python backend/evaluation/compare_matchers.py
 PYTHONPATH=backend backend/.venv/bin/python backend/evaluation/compare_matchers.py --split tuning
+PYTHONPATH=backend backend/.venv/bin/python backend/evaluation/compare_matchers.py --split acceptance
 ```
 
 The default evaluation uses the held-out synthetic pairs and compares the
 contextual baseline, original embedding mode, and tuned embedding mode.
+The acceptance split adds 24 separately labeled synthetic stress cases and
+is kept separate from tuning. Results are recorded in [PROGRESS.md](PROGRESS.md#synthetic-matcher-evaluation).
 A cosine value measures text similarity. Review the source passage to judge
 whether it actually supports the skill.
 
@@ -237,7 +240,7 @@ The objective of TalentMatch AI is to develop an intelligent recruitment system 
 - [x] Login throttling and operator-issued password recovery
 - [x] Recruiter dashboard for saved candidates, jobs, and reviews
 - [x] Application tracking and hiring stage history
-- [ ] Testing and optimization
+- [x] Local MVP testing and matcher evaluation
 - [ ] Cloud deployment
 
 ## Future Enhancements

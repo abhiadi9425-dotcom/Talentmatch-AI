@@ -9,7 +9,7 @@ const frontendURL = 'http://127.0.0.1:5180'
 const browserDatabase = process.env.TALENTMATCH_BROWSER_DATABASE_URL
 
 export default defineConfig({
-  testIgnore: browserDatabase ? [] : '**/application-tracking.spec.js',
+  testIgnore: browserDatabase ? [] : ['**/application-tracking.spec.js', '**/recruiter-acceptance.spec.js'],
   testDir: './e2e',
   workers: 1,
   timeout: 60_000,

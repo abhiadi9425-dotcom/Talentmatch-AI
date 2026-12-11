@@ -61,6 +61,27 @@ class PublicMVPAPITests(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertIn("No readable text", response.json()["detail"])
 
+    def test_pdf_rejects_size_page_and_extracted_text_limits(self):
+        response = self.client.post(
+            "/api/resumes/extract", content=b"x" * (5 * 1024 * 1024 + 1),
+            headers={"Content-Type": "application/pdf"},
+        )
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("5 MiB", response.json()["detail"])
+
+        too_many_pages = PdfWriter()
+        for _ in range(11):
+            add_text_page(too_many_pages)
+        response = self.extract(too_many_pages)
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("10-page", response.json()["detail"])
+
+        too_much_text = PdfWriter()
+        add_text_page(too_much_text, b"Python " * 3_000)
+        response = self.extract(too_much_text)
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("20,000 characters", response.json()["detail"])
+
     def test_health_and_readiness_are_independent(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
         self.assertEqual(self.client.get("/ready").status_code, 503)

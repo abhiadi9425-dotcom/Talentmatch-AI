@@ -70,8 +70,10 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - The [hosted CI run for `82f819e`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993976), [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993662), and [Playwright OCR and application tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48695657098/job/149681993864) all succeeded.
 
 - Reviewed the REST API against MVP-01 through MVP-06. Aligned PDF extraction with the unreadable-page rule by discarding page-number-only fallback text. Added validation for null characters in review, preview, and search text so malformed input returns HTTP 422. No migration was required. Documented the MVP API routes and moved the review retry acceptance check into automation.
-- Verified with synthetic data. All 32 backend tests, all five Playwright tests, and the frontend build passed locally. The new API checks cover public intake and liveness, readiness with and without PostgreSQL, protected reads and saves, session revocation on sign-out, concurrent review retries, record reuse, saved evidence, and invalid inputs. The embedding preview returned the contextual baseline, evidence, similarity, and cutoff using the pinned local model. The 24-pair held-out evaluation reproduced the recorded results. A full release acceptance run remains pending.
+- Verified with synthetic data. All 32 backend tests, all five Playwright tests, and the frontend build passed locally. The new API checks cover public intake and liveness, readiness with and without PostgreSQL, protected reads and saves, session revocation on sign-out, concurrent review retries, record reuse, saved evidence, and invalid inputs. The embedding preview returned the contextual baseline, evidence, similarity, and cutoff using the pinned local model. The 24-pair held-out evaluation reproduced the recorded results. The local acceptance run is recorded below.
 - The [hosted CI run for `88c3f33`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48698673953) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48698673953/job/149692390164) ran and passed all 32 tests, including all six new MVP REST API tests. Alembic found no schema drift. The [frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48698673953/job/149692390033) passed, and all five [Playwright OCR and application tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48698673953/job/149692390051) passed.
+
+- Completed the local MVP acceptance run for MVP-01 through MVP-06 using synthetic documents, records, and accounts. Added coverage for the three PDF limits and a browser walkthrough that signs in, saves a review, reuses both records, reloads the stored explanations, and signs out. All 33 backend tests, six Playwright tests, and a clean frontend install and build passed. A fresh Python environment installed the pinned requirements and passed `pip check`. On a fresh PostgreSQL schema, Alembic reached head without drift and the interactive CLI provisioned an account that could sign in and out. Liveness stayed healthy with an unreachable database while readiness returned HTTP 503. A separate Chromium check verified the optional embedding preview with the pinned local model, including its evidence, contextual baseline, similarity, and cutoff. Hosted rollout acceptance remains pending.
 
 ## Synthetic matcher evaluation
 
@@ -95,6 +97,16 @@ in all three modes. Embedding v2 still mistook marketing-document version
 history for source control and missed one automated-testing and one
 version-control paraphrase. Contextual stays the default. The small synthetic
 set does not establish how the matcher performs on real resumes.
+
+The separate [acceptance fixture](backend/evaluation/acceptance_matches.json) adds 24 labeled pairs, for 79 total across the tuning, original holdout, and new acceptance sets. Labels were written before running the new cases. The acceptance set includes mixed skill requirements, third-party attribution, observation, adjacent work, negation, learning, and an unscored job. The scoring policies were evaluated as shipped.
+
+| Acceptance matcher | True positives | False positives | False negatives | Precision | Recall | F1 | Exact pairs | Coverage MAE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Contextual | 22 | 6 | 6 | 78.6% | 78.6% | 0.786 | 13/23 | 0.304 |
+| Embedding v1 | 26 | 8 | 2 | 76.5% | 92.9% | 0.839 | 15/23 | 0.217 |
+| Embedding v2 | 26 | 8 | 2 | 76.5% | 92.9% | 0.839 | 15/23 | 0.217 |
+
+The tuned embedding matcher recovered four more supported skills than contextual matching and added two false positives. Both embedding versions made the same decisions on this set. All three credited some explicit skill mentions from documentation, teammates, or observation. Embedding also credited adjacent work in two cases and missed two automated-testing paraphrases. The original tuning and holdout runs reproduced their recorded results. Contextual stays the default because the additional recall came with lower precision on this acceptance set. These synthetic results characterize specific failure modes and do not estimate real-resume performance.
 
 ## Architecture and product decisions
 
@@ -135,6 +147,6 @@ set does not establish how the matcher performs on real resumes.
 
 ## Pending
 
-- Broaden the labeled evaluation before changing the default matcher.
+- Investigate attribution and adjacent-work errors on a separate development set before reconsidering the default matcher.
 - Before deployment, configure HTTPS with secure cookies and trusted forwarding of client addresses.
 - Expand automated coverage, security checks, and deployment documentation as the corresponding workflows are implemented.

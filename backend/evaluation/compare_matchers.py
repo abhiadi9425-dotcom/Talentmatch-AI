@@ -16,13 +16,24 @@ def original_embedding(documents: MatchInput):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("tuning", "held-out"), default="held-out")
+    parser.add_argument("--split", choices=("tuning", "held-out", "acceptance"), default="held-out")
     args = parser.parse_args()
     directory = Path(__file__).parent
     expanded = json.loads((directory / "expanded_matches.json").read_text())
+    original = json.loads((directory / "synthetic_matches.json").read_text())
+    acceptance = json.loads((directory / "acceptance_matches.json").read_text())
+    all_cases = original + expanded + acceptance
+    if len({case["id"] for case in all_cases}) != len(all_cases):
+        raise ValueError("Evaluation case IDs must be unique across fixtures.")
+    for case in all_cases:
+        if not set(case["supported"]).issubset(case["skills"]):
+            raise ValueError(f"Supported evidence must refer to a labeled job skill in {case['id']}.")
+
     cases = [case for case in expanded if case["split"] == args.split]
     if args.split == "tuning":
-        cases = json.loads((directory / "synthetic_matches.json").read_text()) + cases
+        cases = original + cases
+    if args.split == "acceptance":
+        cases = acceptance
     print(f"{args.split}: {len(cases)} labeled pairs")
     methods = (
         ("contextual", "contextual", score_match),
