@@ -52,11 +52,20 @@ test('tracks a candidate through hiring stages and reuses the application from a
   await records.getByRole('button', { name: 'Track application' }).click()
   await expect(page.getByText('Current stage Applied')).toBeVisible()
 
-  for (const stage of ['Screening', 'Interview']) {
-    await page.getByRole('combobox', { name: 'Hiring stage', exact: true }).selectOption({ label: stage })
-    await page.getByRole('button', { name: 'Save stage' }).click()
-    await expect(page.getByText(`Current stage ${stage}`)).toBeVisible()
-  }
+  const note = 'Synthetic screening complete.'
+  const noteField = page.getByRole('textbox', { name: 'Stage change note (optional)' })
+  const hiringStage = page.getByRole('combobox', { name: 'Hiring stage', exact: true })
+  const saveStage = page.getByRole('button', { name: 'Save stage' })
+  await hiringStage.selectOption({ label: 'Screening' })
+  await noteField.fill(note)
+  await saveStage.click()
+  await expect(page.getByText('Current stage Screening')).toBeVisible()
+  await expect(noteField).toHaveValue('')
+  await hiringStage.selectOption({ label: 'Interview' })
+  await saveStage.click()
+  await expect(page.getByText('Current stage Interview')).toBeVisible()
+  await expect(history.nth(1).getByText(note)).toBeVisible()
+  await expect(history.first()).not.toContainText(note)
   await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
   await expect(history.filter({ hasText: username })).toHaveCount(3)
   await expect(history.locator('time[datetime]')).toHaveCount(3)
@@ -85,6 +94,7 @@ test('tracks a candidate through hiring stages and reuses the application from a
   await filter.selectOption({ label: 'Interview' })
   await records.getByRole('button', { name: 'View application' }).click()
   await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
+  await expect(history.nth(1).getByText(note)).toBeVisible()
 })
 
 

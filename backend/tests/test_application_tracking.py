@@ -83,6 +83,31 @@ class ApplicationTrackingTests(TestCase):
         missing = self.success(self.client.get(APPLICATIONS, params={"stage": "applied"}))
         self.assertEqual(missing["items"], [])
 
+    def test_stage_notes_are_optional_validated_and_bound_to_a_revision(self):
+        application_id = self.track(self.first_review()["review_id"])["id"]
+        path = f"{APPLICATIONS}/{application_id}"
+
+        def change(stage, expected_revision, note):
+            return self.client.patch(f"{path}/stage", json={
+                "stage": stage, "expected_revision": expected_revision, "note": note,
+            })
+
+        self.assertEqual(change("screening", 1, "x" * 2_001).status_code, 422)
+        self.assertEqual(change("screening", 1, "invalid\x00text").status_code, 422)
+        note = "Synthetic screening complete.\nSchedule an interview."
+        screened = self.success(change("screening", 1, f"  {note}  "))
+        self.assertEqual(screened["history"][0]["note"], note)
+        self.assertEqual(change("interview", 1, "Stale draft").status_code, 409)
+        self.assertEqual(self.success(change("screening", 2, "Same-stage retry")), screened)
+        self.success(change("interview", 2, "  \n  "))
+        self.success(self.move(application_id, "offer", 3))
+
+        saved = self.success(self.client.get(path))
+        self.assertEqual(
+            [(event["stage"], event["note"]) for event in saved["history"]],
+            [("offer", None), ("interview", None), ("screening", note), ("applied", None)],
+        )
+
     def test_searches_candidate_or_job_with_stage_and_pagination(self):
         review_a = self.save_review(candidate_name="Synthetic Ada_100%", job_title="Data Engineer")
         review_b = self.save_review(candidate_name="Synthetic Grace", job_title="Ada Platform Engineer")

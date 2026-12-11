@@ -196,13 +196,14 @@ score, source evidence, and scoring version saved at review time.
 
 From a saved review, choose **Track application** to open the hiring record
 for that candidate and job. A new application starts at **Applied**. Choose the
-appropriate stage and click **Save stage**. Recruiters can move forward or back
+appropriate stage, optionally enter a **Stage change note** of up to 2,000
+characters, and click **Save stage**. Recruiters can move forward or back
 among Applied, Screening, Interview, Offer, Hired, and Rejected. The
 **Applications** tab lets you search by part of a candidate name or job title.
 Enter a term and select **Search applications**, then choose a hiring stage
 to narrow the same results. Submit an empty search to clear the term while
 keeping the stage filter. Open an application to see the latest 100 stage
-events, including when each change happened and who made it. Apply the
+events, including when each change happened, who made it, and any note. Apply the
 latest Alembic migration before opening application tracking.
 
 The backend serves [its health response](http://127.0.0.1:8000/health)

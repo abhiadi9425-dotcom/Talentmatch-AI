@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection, RowMapping
@@ -44,6 +44,7 @@ class StageEvent(BaseModel):
     stage: Stage
     recruiter: str | None
     changed_at: datetime
+    note: str | None
 
 
 class ApplicationDetail(Application):
@@ -53,6 +54,7 @@ class ApplicationDetail(Application):
 class StageChange(BaseModel):
     stage: Stage
     expected_revision: int = Field(ge=1, le=2**31 - 1)
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000, pattern=r"^[^\x00]*$")] | None = None
 
 
 def application_query():
@@ -69,17 +71,18 @@ def detail(connection: Connection, application_id: int) -> ApplicationDetail:
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found.")
     events = connection.execute(select(
-        history.c.revision, history.c.stage, history.c.changed_at, recruiters.c.username.label("recruiter"),
+        history.c.revision, history.c.stage, history.c.changed_at, history.c.note,
+        recruiters.c.username.label("recruiter"),
     ).select_from(history.outerjoin(recruiters)).where(
         history.c.application_id == application_id, history.c.revision <= application["revision"],
     ).order_by(history.c.revision.desc()).limit(100)).mappings().all()
     return ApplicationDetail.model_validate(dict(application, history=events))
 
 
-def record_event(connection: Connection, row: RowMapping, recruiter_id: int) -> None:
+def record_event(connection: Connection, row: RowMapping, recruiter_id: int, note: str | None = None) -> None:
     connection.execute(insert(history).values(
         application_id=row["id"], revision=row["revision"], stage=row["stage"],
-        recruiter_id=recruiter_id, changed_at=row["updated_at"],
+        recruiter_id=recruiter_id, changed_at=row["updated_at"], note=note,
     ))
 
 
@@ -145,7 +148,7 @@ def move_application(application_id: ApplicationId, change: StageChange, request
                 changed = connection.execute(update(applications).where(applications.c.id == application_id).values(
                     stage=change.stage, revision=current["revision"] + 1, updated_at=func.clock_timestamp(),
                 ).returning(applications)).mappings().one()
-                record_event(connection, changed, recruiter.id)
+                record_event(connection, changed, recruiter.id, note=change.note or None)
             return detail(connection, application_id)
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Could not save the application stage.") from None

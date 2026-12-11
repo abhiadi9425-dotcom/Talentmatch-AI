@@ -98,5 +98,6 @@ application_history = sa.Table(
     sa.Column("stage", sa.String(16), nullable=False),
     sa.Column("recruiter_id", sa.ForeignKey("recruiters.id", ondelete="SET NULL"), nullable=True),
     sa.Column("changed_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("note", sa.Text, nullable=True),
     sa.CheckConstraint(f"stage IN ({ALLOWED_STAGES})", name="ck_application_history_stage"),
 )
