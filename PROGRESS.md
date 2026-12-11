@@ -94,6 +94,8 @@ Cloud deployment is complete for the [public Render Free demo](https://talentmat
 - Verified the global Neon MCP connection in Codex on December 12, 2026. After OAuth, a read-only project lookup returned `talentmatch-ai` (`icy-brook-27055707`) in organization `org-sweet-cake-87024384`.
 - Confirmed that the checkout's configured pooled PostgreSQL endpoint matches that Neon project. A connection with TLS certificate and hostname validation passed `SELECT 1` and reported Alembic revision `0007_application_stage_notes`. The [hosted Render readiness endpoint](https://talentmatch-ai-0uxu.onrender.com/ready) also returned HTTP 200 with `{"status":"ok"}`.
 
+- All three checks passed in the [hosted CI run for `5e2ebe0`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48851220939). The backend tests, frontend build, and Playwright OCR and application tests all succeeded.
+
 ## Synthetic matcher evaluation
 
 The [original fixture](backend/evaluation/synthetic_matches.json) and
