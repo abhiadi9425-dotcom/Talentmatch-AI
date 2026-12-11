@@ -14,7 +14,7 @@ from app.auth import SESSION_COOKIE
 from app.main import app
 from app.passwords import hash_password
 from app.schema import recruiters
-from pdf_fixtures import add_text_page
+from pdf_fixtures import add_text_page, mixed_pdf
 from postgres_test_support import DATABASE_ENV, isolated_database
 
 TEST_DATABASE_URL = os.getenv(DATABASE_ENV)
@@ -81,6 +81,18 @@ class PublicMVPAPITests(TestCase):
         response = self.extract(too_much_text)
         self.assertEqual(response.status_code, 413)
         self.assertIn("20,000 characters", response.json()["detail"])
+
+    def test_low_memory_profile_keeps_native_text_and_skips_models(self):
+        with patch.dict(os.environ, {"TALENTMATCH_LOW_MEMORY": "1"}):
+            response = self.client.post(
+                "/api/resumes/extract", content=mixed_pdf().getvalue(),
+                headers={"Content-Type": "application/pdf"},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["text"], "Native resume page - Python")
+            self.assertEqual(response.json()["unreadable_pages"], [2, 3])
+            preview = self.client.post("/api/matches/preview", json={**DOCUMENTS, "method": "embedding"})
+            self.assertEqual(preview.status_code, 503)
 
     def test_health_and_readiness_are_independent(self):
         self.assertEqual(self.client.get("/health").status_code, 200)

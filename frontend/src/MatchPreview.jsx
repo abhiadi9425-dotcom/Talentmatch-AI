@@ -3,6 +3,8 @@ import RecruiterReview from './RecruiterReview.jsx'
 import MatchExplanation from './MatchExplanation.jsx'
 import SavedRecordPicker from './SavedRecordPicker.jsx'
 
+const lowMemory = import.meta.env.VITE_TALENTMATCH_LOW_MEMORY === '1'
+
 const sample = {
   resume: 'Synthetic resume\nBuilt RESTful endpoints with Python and Postgres. Still learning Docker.',
   job: 'Synthetic backend developer role\nBuild REST APIs with Python, PostgreSQL, and Docker.',
@@ -109,7 +111,11 @@ export default function MatchPreview({ recruiter, openSignIn, onUnauthorized }) 
             Upload a synthetic resume PDF
             <input type="file" accept=".pdf,application/pdf" aria-describedby="pdf-limits" onChange={uploadPdf} />
           </label>
-          <p id="pdf-limits">Up to 5 MiB and 10 pages. Scanned pages are read with OCR.</p>
+          <p id="pdf-limits">
+            Up to 5 MiB and 10 pages. {lowMemory
+              ? 'Upload a PDF with selectable text or paste the resume text.'
+              : 'Scanned pages are read with OCR.'}
+          </p>
           <p role="status">{extracting ? 'Extracting PDF text…' : uploadStatus}</p>
           <div className="documents">
             <label>
@@ -134,7 +140,9 @@ export default function MatchPreview({ recruiter, openSignIn, onUnauthorized }) 
               setResult(null)
             }}>
               <option value="contextual">Contextual</option>
-              <option value="embedding">Embedding-assisted</option>
+              {!lowMemory && (
+                <option value="embedding">Embedding-assisted</option>
+              )}
             </select>
           </label>
           <button disabled={!resume.trim() || !job.trim()}>

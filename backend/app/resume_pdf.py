@@ -1,4 +1,5 @@
 from io import BytesIO
+from os import getenv
 from zlib import error as ZlibError
 
 from fastapi import APIRouter, HTTPException, Request
@@ -46,7 +47,16 @@ def extract_pdf(buffer: BytesIO) -> ExtractedResume:
     scan_indexes = [i for i, page in enumerate(pages) if not any(char.isalpha() for char in page)]
     ocr_page_count = 0
     unreadable_pages = []
-    if scan_indexes:
+    if scan_indexes and getenv("TALENTMATCH_LOW_MEMORY") == "1":
+        if len(scan_indexes) == page_count:
+            raise HTTPException(
+                status_code=422,
+                detail="This deployment extracts selectable PDF text. Paste the resume text for scanned PDFs.",
+            )
+        for index in scan_indexes:
+            pages[index] = ""
+            unreadable_pages.append(index + 1)
+    elif scan_indexes:
         try:
             recognized = recognize_pages(buffer, scan_indexes)
         except (PdfiumError, ValueError, IndexError):

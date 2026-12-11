@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass
+from os import getenv
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -191,6 +192,9 @@ def score_match(documents: MatchInput) -> MatchResult:
     contextual = score_contextual(documents)
     if documents.method == "contextual":
         return contextual
+
+    if getenv("TALENTMATCH_LOW_MEMORY") == "1":
+        raise EmbeddingUnavailable("Embedding matching exceeds the low-memory profile.")
 
     from app.embedding import add_embedding_evidence
 

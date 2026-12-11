@@ -89,3 +89,25 @@ caddy run --config deploy/Caddyfile --adapter caddyfile
 ```
 
 In another terminal, use the displayed root certificate path with `curl --cacert` to verify `https://localhost:8448/health` and `/ready`. Check the redirect with `curl -I http://localhost:8088/health`. Caddy's local certificate stays in the temporary directory, and the configuration skips operating-system trust installation. Stop both servers after the rehearsal.
+
+## Card-free Render demo with Neon
+
+Use one Render **Free Web Service** on the Hobby workspace and one Neon **Free** PostgreSQL project. Keep both accounts card-free. Render provides an HTTPS `onrender.com` hostname. The application serves React and FastAPI from that hostname, preserving same-origin sessions. It runs independently of the development Mac. The free web service sleeps after 15 idle minutes and the next visitor can wait about a minute. [Render free-tier behavior](https://render.com/docs/free)
+
+The free demo keeps contextual matching, selectable-text PDFs, and recruiter workflows. It offers pasted resume text for scans and skips scanned pages in mixed PDFs. The full OCR and optional MiniLM remain available in local development. The reduced profile avoids loading the inference models on Render's 512 MB instance. [Render plans](https://render.com/pricing)
+
+1. Sign in to Render and authorize access to this repository. Select **Free** and disable automatic deploys if deployments need explicit control. Deploy a Git revision containing the Render profile only after its push has been approved.
+2. Create a Neon Free project in a region close to Render. Store the direct PostgreSQL URL with TLS enabled in Render's secret `DATABASE_URL` environment variable. Use an independently restricted terminal to provision the recruiter account with the documented CLI after migrations. Keep the URL and recruiter credentials out of Git, chat, and logs. Neon Free includes 1 GB of storage, 100 compute-unit hours and 5 GB of network transfer per project per month. [Neon pricing](https://neon.com/pricing)
+3. Set the Render runtime to Python, leave the root directory at the repository root, and set the health check path to `/health`. Use the commands below. The launcher applies migrations, enforces secure cookies, and ignores unverified forwarded headers. Client-address throttling may group visitors behind a proxy until Render ingress is verified on the hosted service.
+
+   **Build command**
+   ```sh
+   python -m pip install -r requirements.txt && npm --prefix frontend ci && VITE_TALENTMATCH_LOW_MEMORY=1 npm --prefix frontend run build
+   ```
+
+   **Start command**
+   ```sh
+   sh deploy/run-render.sh
+   ```
+
+4. Verify the public HTTPS homepage, `/health`, `/ready`, and sign-in with a synthetic recruiter. Save a contextual review, track the application, and verify that saved records reload and become inaccessible after sign-out. Add the URL to the résumé and repository only after hosted verification.
