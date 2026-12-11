@@ -61,6 +61,9 @@ The existing checkout at `/Users/adityadubey/Talentmatch-AI` is the project work
 - Applied Alembic migration `0007_application_stage_notes` locally. Verified upgrade, downgrade, and re-upgrade against a synthetic history row from the previous schema. Alembic reported no schema drift. All 25 backend tests, all five Playwright tests, and the frontend build passed locally. The API tests cover note validation and rejected stale writes. Playwright verifies that a note stays with its original event when the recruiter changes stage again and reopens the application.
 - The [hosted CI run for `e55fb50`](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48688395687) passed all three checks on December 11, 2026. [Backend tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48688395687/job/149657136041) found no migration drift and passed all 25 tests, including the application stage note API test for optional notes, validation, and revision handling. The [Frontend build](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48688395687/job/149657130184) passed. [Playwright OCR and application tests](https://github.com/abhiadi9425-dotcom/Talentmatch-AI/actions/runs/48688395687/job/149657130115) passed all five tests, including the browser test that confirms the note stays on its original history entry after another stage change and reopening the application.
 
+- Added a Hiring pipeline summary to the recruiter dashboard with counts for all six stages, including zero counts. The protected API groups current applications by stage in PostgreSQL and counts each application once. The summary covers the full pipeline independently of list filters and refreshes after starting tracking or saving a stage change. The existing schema supports the query.
+- Verified with synthetic PostgreSQL data and headless Chromium. All 26 backend tests, all five Playwright tests, and the frontend build passed locally. The API test covers signed-out access, empty counts, repeat reviews, and stage transfers. The browser test confirms counts refresh after tracking and moving an application and stay visible when the stage filter returns an empty list. Hosted verification is pending.
+
 ## Synthetic matcher evaluation
 
 The [original fixture](backend/evaluation/synthetic_matches.json) and
@@ -103,6 +106,7 @@ set does not establish how the matcher performs on real resumes.
 
 ## Elip interview notes
 
+- Explain how PostgreSQL uses `GROUP BY` over current application rows to count the pipeline in one query. The API fills in stages with zero rows so the dashboard can render every stage.
 - The browser calls a relative URL on the Vite origin. Vite forwards that request to FastAPI, so local development needs no cross-origin permissions. Explain how a production reverse proxy can serve the frontend and route API calls under one origin.
 - A liveness endpoint answers whether the API process can respond. The readiness endpoint checks PostgreSQL connectivity independently. Alembic tracks which schema changes have been applied, so successful readiness and a current migration revision are distinct checks.
 - Explain how skill coverage differs from model confidence. Use labeled synthetic resume and job pairs to measure skill extraction precision and recall. Include aliases, negation, and skills outside the vocabulary to show where the baseline needs improvement.

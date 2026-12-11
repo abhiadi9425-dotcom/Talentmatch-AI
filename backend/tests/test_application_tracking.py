@@ -62,6 +62,27 @@ class ApplicationTrackingTests(TestCase):
             "stage": stage, "expected_revision": revision,
         })
 
+    def test_stage_counts_include_empty_stages_and_follow_current_stage(self):
+        path = f"{APPLICATIONS}/stage-counts"
+        signed_out = TestClient(app)
+        self.addCleanup(signed_out.close)
+        self.assertEqual(signed_out.get(path).status_code, 401)
+
+        empty = {"applied": 0, "screening": 0, "interview": 0, "offer": 0, "hired": 0, "rejected": 0}
+        self.assertEqual(self.success(self.client.get(path)), empty)
+        review = self.first_review()
+        first = self.track(review["review_id"])
+        repeat = self.save_review(candidate_id=review["candidate_id"], job_id=review["job_id"])
+        self.assertEqual(self.track(repeat["review_id"])["id"], first["id"])
+        second = self.save_review(candidate_name="Synthetic Second Candidate", job_title="Synthetic Engineer")
+        self.track(second["review_id"])
+        self.assertEqual(self.success(self.client.get(path)), dict(empty, applied=2))
+
+        self.success(self.move(first["id"], "screening", 1))
+        self.assertEqual(self.success(self.client.get(path)), dict(empty, applied=1, screening=1))
+        self.success(self.move(first["id"], "interview", 2))
+        self.assertEqual(self.success(self.client.get(path)), dict(empty, applied=1, interview=1))
+
     def test_stage_changes_persist_with_attributed_history_and_filter(self):
         review = self.first_review()
         application = self.track(review["review_id"])

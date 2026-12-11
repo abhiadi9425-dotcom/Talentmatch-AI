@@ -102,6 +102,18 @@ def list_applications(
     return read_page(request, query.order_by(applications.c.id.desc()), limit, offset)
 
 
+@router.get("/stage-counts", response_model=dict[Stage, int])
+def get_stage_counts(request: Request):
+    current_stage = applications.c.stage
+    query = select(current_stage, func.count()).group_by(current_stage)
+    try:
+        with database(request).connect() as connection:
+            counts = {stage: count for stage, count in connection.execute(query)}
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Could not load application stage counts.") from None
+    return {stage: counts.get(stage, 0) for stage in Stage}
+
+
 @router.get("/{application_id}", response_model=ApplicationDetail)
 def get_application(application_id: ApplicationId, request: Request):
     try:

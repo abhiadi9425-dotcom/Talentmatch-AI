@@ -45,12 +45,19 @@ test('tracks a candidate through hiring stages and reuses the application from a
     has: page.getByRole('heading', { name: new RegExp(candidateName) }),
   })
   const history = page.locator('.application-history li')
+  const pipeline = page.getByRole('region', { name: 'Hiring pipeline' })
+  const count = stage => pipeline.locator('dl > div').filter({
+    has: page.getByText(stage, { exact: true }),
+  }).locator('dd')
 
   await page.goto('/')
   await page.getByRole('button', { name: 'Recruiter dashboard' }).click()
+  await expect(count('Applied')).toHaveText('0')
+  await expect(count('Rejected')).toHaveText('0')
   await records.getByRole('button', { name: 'View review' }).click()
   await records.getByRole('button', { name: 'Track application' }).click()
   await expect(page.getByText('Current stage Applied')).toBeVisible()
+  await expect(count('Applied')).toHaveText('1')
 
   const note = 'Synthetic screening complete.'
   const noteField = page.getByRole('textbox', { name: 'Stage change note (optional)' })
@@ -60,10 +67,14 @@ test('tracks a candidate through hiring stages and reuses the application from a
   await noteField.fill(note)
   await saveStage.click()
   await expect(page.getByText('Current stage Screening')).toBeVisible()
+  await expect(count('Applied')).toHaveText('0')
+  await expect(count('Screening')).toHaveText('1')
   await expect(noteField).toHaveValue('')
   await hiringStage.selectOption({ label: 'Interview' })
   await saveStage.click()
   await expect(page.getByText('Current stage Interview')).toBeVisible()
+  await expect(count('Screening')).toHaveText('0')
+  await expect(count('Interview')).toHaveText('1')
   await expect(history.nth(1).getByText(note)).toBeVisible()
   await expect(history.first()).not.toContainText(note)
   await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])
@@ -91,6 +102,7 @@ test('tracks a candidate through hiring stages and reuses the application from a
   const filter = page.getByRole('combobox', { name: 'Filter by hiring stage' })
   await filter.selectOption({ label: 'Applied' })
   await expect(page.getByText('No saved applications found.')).toBeVisible()
+  await expect(count('Interview')).toHaveText('1')
   await filter.selectOption({ label: 'Interview' })
   await records.getByRole('button', { name: 'View application' }).click()
   await expect(history.locator('strong')).toHaveText(['Interview', 'Screening', 'Applied'])

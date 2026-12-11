@@ -8,7 +8,7 @@ export const stages = {
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function ApplicationDetails({ id, onBack, onUnauthorized }) {
+export default function ApplicationDetails({ id, onBack, onUnauthorized, onStageChange }) {
   const path = `/api/dashboard/applications/${id}`
   const { data, error, retry } = useSavedData(path, onUnauthorized)
   const [updated, setUpdated] = useState(null)
@@ -38,6 +38,7 @@ export default function ApplicationDetails({ id, onBack, onUnauthorized }) {
         setSelection(null)
         setNote('')
         setFeedback({ success: 'Application stage updated.' })
+        onStageChange()
       } else {
         throw new Error('Could not update application')
       }

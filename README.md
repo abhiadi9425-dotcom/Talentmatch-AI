@@ -189,7 +189,9 @@ of the same pair adds a separate score and explanation to the pair's history.
 Raw files and full resume text have no dedicated storage. Use synthetic data
 throughout local development.
 
-Open **Recruiter dashboard** to browse saved **Candidates**, **Jobs**,
+Open **Recruiter dashboard** to see the **Hiring pipeline** counts for every stage.
+The counts cover all tracked applications and refresh after you start tracking
+an application or change its stage. Browse saved **Candidates**, **Jobs**,
 **Reviewed matches**, and **Applications**. From a candidate or job, choose **View related reviews**
 to filter the matches. Choose **View review** to see the saved review note,
 score, source evidence, and scoring version saved at review time.

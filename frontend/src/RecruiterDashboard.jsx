@@ -49,7 +49,7 @@ function SavedReview({ id, onUnauthorized, showApplication }) {
   )
 }
 
-function RecordsPage({ view, offset, filter, stage, search, changePage, showReviews, showApplication, onUnauthorized }) {
+function RecordsPage({ view, offset, filter, stage, search, changePage, showReviews, showApplication, trackApplication, onUnauthorized }) {
   const params = new URLSearchParams({ limit: pageSize, offset })
   if (filter) params.set(filter.field, filter.id)
   if (view === 'applications') {
@@ -78,7 +78,7 @@ function RecordsPage({ view, offset, filter, stage, search, changePage, showRevi
                   setOpenReview(openReview === item.review_id ? null : item.review_id)
                 }}>{openReview === item.review_id ? 'Hide review' : 'View review'}</button>
                 {openReview === item.review_id && <SavedReview key={item.review_id} id={item.review_id}
-                  onUnauthorized={onUnauthorized} showApplication={showApplication} />}
+                  onUnauthorized={onUnauthorized} showApplication={trackApplication} />}
               </>
             ) : view === 'applications' ? (
               <>
@@ -126,6 +126,7 @@ export default function RecruiterDashboard({ onUnauthorized }) {
   const [stage, setStage] = useState('')
   const [search, setSearch] = useState('')
   const heading = useRef(null)
+  const stageCounts = useSavedData('/api/dashboard/applications/stage-counts', onUnauthorized)
 
   function changeView(next, nextFilter = null) {
     setView(next)
@@ -135,6 +136,11 @@ export default function RecruiterDashboard({ onUnauthorized }) {
     setStage('')
     setSearch('')
     heading.current?.focus()
+  }
+
+  function trackApplication(id) {
+    stageCounts.retry()
+    showApplication(id)
   }
 
   function showApplication(id) {
@@ -147,6 +153,19 @@ export default function RecruiterDashboard({ onUnauthorized }) {
   return (
     <section aria-labelledby="dashboard-title" className="dashboard">
       <h2 id="dashboard-title" tabIndex={-1} ref={heading}>Recruiter dashboard</h2>
+      <section aria-labelledby="pipeline-title">
+        <h3 id="pipeline-title">Hiring pipeline</h3>
+        {stageCounts.data ? (
+          <dl className="pipeline-counts">
+            {Object.entries(stages).map(([stage, label]) => (
+              <div key={stage}>
+                <dt>{label}</dt>
+                <dd>{stageCounts.data[stage]}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : <LoadState error={stageCounts.error} retry={stageCounts.retry} />}
+      </section>
       <nav aria-label="Saved records" className="dashboard-controls">
         {Object.entries(views).map(([key, label]) => (
           <button key={key} type="button" aria-pressed={view === key} onClick={() => changeView(key)}>{label}</button>
@@ -156,7 +175,7 @@ export default function RecruiterDashboard({ onUnauthorized }) {
         <button type="button" onClick={() => changeView('reviews')}>Clear filter</button>
       </p>}
       {applicationId != null ? (
-        <ApplicationDetails key={applicationId} id={applicationId} onUnauthorized={onUnauthorized}
+        <ApplicationDetails key={applicationId} id={applicationId} onUnauthorized={onUnauthorized} onStageChange={stageCounts.retry}
           onBack={() => {
             setApplicationId(null)
             heading.current?.focus()
@@ -188,7 +207,8 @@ export default function RecruiterDashboard({ onUnauthorized }) {
           )}
           <RecordsPage key={`${view}:${offset}:${filter?.field}:${filter?.id}:${stage}:${search}`} view={view} offset={offset}
             filter={filter} stage={stage} search={search} changePage={setOffset} onUnauthorized={onUnauthorized}
-            showReviews={value => changeView('reviews', value)} showApplication={showApplication} />
+            showReviews={value => changeView('reviews', value)} showApplication={showApplication}
+            trackApplication={trackApplication} />
         </>
       )}
     </section>
